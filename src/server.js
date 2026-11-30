@@ -131,7 +131,7 @@ const AUTH_SECRET = process.env.AUTH_SECRET || (() => {
 // ---------- ترخيص النسخة المدفوعة ----------
 
 const LICENSE_PUBLIC_KEY = process.env.LICENSE_PUBLIC_KEY || `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEATXKZjWQNCc84jHGRdR2uOYBw1pBPgkkihq7tHwzW7jE=
+MCowBQYDK2VwAyEARereCKESmBCwzHMDwPmQx6NSGvWZLnbLFo/NRbUqAoc=
 -----END PUBLIC KEY-----`;
 
 if (!getSetting('instance_id')) setSetting('instance_id', randomBytes(4).toString('hex'));
