@@ -155,7 +155,7 @@ function readSession(req) {
 }
 
 // ملاحظة: داخل app.use('/api') يكون req.path بدون البادئة /api
-const PUBLIC_API = new Set(['/health', '/auth/login']);
+const PUBLIC_API = new Set(['/health', '/auth/login', '/auth/captcha-config']);
 app.use('/api', (req, res, next) => {
   if (PUBLIC_API.has(req.path) || req.path === '/outbound/send') return next();
   const agent = readSession(req);
@@ -191,8 +191,26 @@ const loginAttempts = new Map(); // username -> { count, lockedUntil }
 const LOGIN_MAX_ATTEMPTS = 5;
 const LOGIN_LOCK_MS = 10 * 60 * 1000;
 
-app.post('/api/auth/login', (req, res) => {
-  const { username, password } = req.body ?? {};
+app.get('/api/auth/captcha-config', (req, res) => {
+  res.json({ site_key: process.env.RECAPTCHA_SITE_KEY || null });
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  const { username, password, recaptcha_token } = req.body ?? {};
+  if (process.env.RECAPTCHA_SECRET) {
+    if (!recaptcha_token) return res.status(400).json({ error: 'أكد أنك لست روبوتًا' });
+    try {
+      const vr = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ secret: process.env.RECAPTCHA_SECRET, response: String(recaptcha_token) }),
+      });
+      const vd = await vr.json();
+      if (!vd.success) return res.status(400).json({ error: 'فشل التحقق أنك لست روبوتًا — حاول مرة أخرى' });
+    } catch {
+      return res.status(502).json({ error: 'تعذر التحقق — حاول مرة أخرى' });
+    }
+  }
   const uname = String(username ?? '').trim();
   const att = loginAttempts.get(uname);
   if (att?.lockedUntil && att.lockedUntil > Date.now()) {
