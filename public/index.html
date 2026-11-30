@@ -999,7 +999,7 @@ async function loadAgents() {
     tb.innerHTML = '';
     for (const a of agents) {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td dir="ltr">${esc(a.username)}</td><td>${esc(a.name)}</td><td>${a.role === 'admin' ? t9n('مدير') : t9n('موظف')}</td><td>${a.phone_number_id ? esc(deptLabel(a.phone_number_id) || a.phone_number_id) :  t9n('غير مرتبط')}</td><td dir="ltr">${a.phone ? esc(a.phone) : '-'} <button class="btn secondary" style="padding:3px 10px;font-size:12px" onclick="setAgentPhone(${a.id}, ${esc(JSON.stringify(a.phone || ''))})">${t9n('تعديل')}</button></td><td><input type="checkbox" ${a.active ? 'checked' : ''} onchange="toggleAgent(${a.id}, this.checked)" /></td>`;
+      tr.innerHTML = `<td dir="ltr">${esc(a.username)}</td><td>${esc(a.name)}</td><td>${a.role === 'admin' ? t9n('مدير') : t9n('موظف')}</td><td>${a.phone_number_id ? esc(deptLabel(a.phone_number_id) || a.phone_number_id) :  t9n('غير مرتبط')}</td><td dir="ltr"><input type="tel" inputmode="tel" dir="ltr" id="agPhone${a.id}" value="${esc(a.phone || '')}" placeholder="9665XXXXXXXX" style="width:150px;padding:6px 8px" /> <button class="btn secondary" style="padding:3px 10px;font-size:12px" onclick="setAgentPhone(${a.id})">${t9n('حفظ')}</button></td><td><input type="checkbox" ${a.active ? 'checked' : ''} onchange="toggleAgent(${a.id}, this.checked)" /></td>`;
       tb.appendChild(tr);
     }
   } catch {}
@@ -1018,9 +1018,8 @@ $('agAdd').onclick = async () => {
   }
 };
 
-async function setAgentPhone(id, cur) {
-  const v = prompt(t9n('رقم واتساب الموظف مع رمز الدولة (اتركه فارغًا لإيقاف الدخول بالرمز)'), cur || '');
-  if (v === null) return;
+async function setAgentPhone(id) {
+  const v = $('agPhone' + id).value.trim();
   try { await api(`/api/agents/${id}/phone`, { body: { phone: v } }); loadAgents(); }
   catch (err) { $('agErr').textContent = err.message; $('agErr').style.display = 'block'; }
 }
