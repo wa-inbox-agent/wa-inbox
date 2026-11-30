@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>غرفة جازان | منصة واتساب</title>
+<title>أكاديمية غرفة جازان | منصة واتساب</title>
 <link rel="icon" type="image/png" href="/favicon.png" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -214,7 +214,7 @@
 <body data-product="chamber">
 <div id="loginOverlay" hidden>
   <form id="loginForm">
-    <div class="login-logo"><img src="/logo.png" alt="Jazan Chamber" /></div>
+    <div class="login-logo"><img src="/logo.png" alt="Jazan Chamber Academy" /></div>
     <h3>تسجيل الدخول</h3>
     <div class="login-sub">منصة واتساب للأعمال</div>
     <div class="gold-line"></div>
@@ -228,7 +228,7 @@
 </div>
 <header>
   <div class="brand">
-    <div class="logo-tile"><img src="/logo.png" alt="Jazan Chamber" /></div>
+    <div class="logo-tile"><img src="/logo.png" alt="Jazan Chamber Academy" /></div>
     <div class="brand-sub">منصة واتساب للأعمال</div>
   </div>
   <nav>
@@ -859,7 +859,7 @@ function applyLang() {
   });
   const lb = document.getElementById('langBtn');
   if (lb) lb.textContent = LANG === 'ar' ? 'English' : 'العربية';
-  document.title = LANG === 'ar' ? 'غرفة جازان | منصة واتساب' : 'Jazan Chamber | WhatsApp Platform';
+  document.title = LANG === 'ar' ? 'أكاديمية غرفة جازان | منصة واتساب' : 'Jazan Chamber Academy | WhatsApp Platform';
 }
 document.getElementById('langBtn')?.addEventListener('click', () => {
   localStorage.setItem('lang', LANG === 'ar' ? 'en' : 'ar');
@@ -1282,7 +1282,7 @@ async function loadPhoneNumbers() {
   try {
     const d = await api('/api/phone-numbers');
     const signature=JSON.stringify(d);if(signature===phoneNumberSignature)return;phoneNumberSignature=signature;
-    phoneNumbers = d.phone_numbers ?? [];
+    phoneNumbers = (d.phone_numbers ?? []).filter((p) => p.connected); // Academy-only for now: hide not-yet-connected departments (data kept)
     defaultPnId = d.default_id ?? null;
     renderDeptChips();
     renderPnGreetings();
