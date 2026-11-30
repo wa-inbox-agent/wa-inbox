@@ -145,6 +145,7 @@ try { db.exec(`ALTER TABLE messages ADD COLUMN quoted_wa_id TEXT`); } catch {}
 try { db.exec(`ALTER TABLE conversations ADD COLUMN labels TEXT DEFAULT ''`); } catch {}
 try { db.exec(`ALTER TABLE agents ADD COLUMN phone_number_id TEXT`); } catch {}
 try { db.exec(`ALTER TABLE agents ADD COLUMN last_assigned_at INTEGER`); } catch {}
+try { db.exec(`ALTER TABLE agents ADD COLUMN phone TEXT`); } catch {}
 try { db.exec(`ALTER TABLE conversations ADD COLUMN archived INTEGER DEFAULT 0`); } catch {}
 
 db.exec(`
@@ -554,11 +555,25 @@ export function setAgentDept(id, phoneNumberId = null) {
 }
 
 export function listAgents() {
-  return db.prepare(`SELECT id, username, name, role, active, created_at, phone_number_id FROM agents ORDER BY id ASC`).all();
+  return db.prepare(`SELECT id, username, name, role, active, created_at, phone_number_id, phone FROM agents ORDER BY id ASC`).all();
 }
 
 export function getAgentByUsername(username) {
   return db.prepare(`SELECT * FROM agents WHERE username = ?`).get(username);
+}
+
+// Staff phone used for the WhatsApp login code. Returns null unless exactly one agent owns the number.
+export function getAgentByPhone(phone) {
+  const rows = db.prepare(`SELECT id, username, name, role, active, phone_number_id FROM agents WHERE phone = ?`).all(phone);
+  return rows.length === 1 ? rows[0] : null;
+}
+
+export function setAgentPhone(id, phone) {
+  db.prepare(`UPDATE agents SET phone = ? WHERE id = ?`).run(phone || null, id);
+}
+
+export function agentIdByPhone(phone) {
+  return db.prepare(`SELECT id FROM agents WHERE phone = ?`).get(phone)?.id ?? null;
 }
 
 export function getAgent(id) {

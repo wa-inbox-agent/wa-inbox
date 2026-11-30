@@ -1,4 +1,5 @@
 import {ACADEMY_PN,VERSION as ACADEMY_VERSION,HOME as ACADEMY_HOME,academyStep} from '../public/academy-flow.js';
+import {createOtpStore,createOtpLogin,normalizePhone} from './otp-login.js';
 import {metaWebhookGuard,webhookSecurityStatus} from './webhook-security.js';
 import {createDepartmentPrivacy} from './department-privacy.js';
 import {createDataTransfer} from './data-transfer.js';
@@ -47,6 +48,9 @@ import {
   createAgent,
   listAgents,
   getAgentByUsername,
+  getAgentByPhone,
+  setAgentPhone,
+  agentIdByPhone,
   getAgent,
   setAgentActive,
   agentsCount,
@@ -155,7 +159,7 @@ function readSession(req) {
 }
 
 // ملاحظة: داخل app.use('/api') يكون req.path بدون البادئة /api
-const PUBLIC_API = new Set(['/health', '/auth/login', '/auth/captcha-config']);
+const PUBLIC_API = new Set(['/health', '/auth/login', '/auth/captcha-config', '/auth/otp-config', '/auth/otp-verify']);
 app.use('/api', (req, res, next) => {
   if (PUBLIC_API.has(req.path) || req.path === '/outbound/send') return next();
   const agent = readSession(req);
@@ -195,22 +199,62 @@ app.get('/api/auth/captcha-config', (req, res) => {
   res.json({ site_key: process.env.RECAPTCHA_SITE_KEY || null });
 });
 
+async function captchaFailure(token) {
+  if (!process.env.RECAPTCHA_SECRET) return null;
+  if (!token) return { status: 400, error: 'أكد أنك لست روبوتًا' };
+  try {
+    const vr = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret: process.env.RECAPTCHA_SECRET, response: String(token) }),
+    });
+    const vd = await vr.json();
+    if (!vd.success) return { status: 400, error: 'فشل التحقق أنك لست روبوتًا — حاول مرة أخرى' };
+  } catch {
+    return { status: 502, error: 'تعذر التحقق — حاول مرة أخرى' };
+  }
+  return null;
+}
+
+function startSession(res, agent) {
+  res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(signSession(agent.id))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 24 * 3600}`);
+  res.json({ ok: true, agent: { id: agent.id, username: agent.username, name: agent.name, role: agent.role } });
+}
+
+// ---- Free WhatsApp login code: the person messages the Academy number first (see webhook) ----
+const otpStore = createOtpStore();
+const otpLogin = createOtpLogin({ store: otpStore, getAgentByPhone, sendText: (...a) => sendText(...a), log: (m) => logWebhookEvent('otp', m) });
+const otpVerifyFails = new Map(); // ip -> { count, lockedUntil }
+
+app.get('/api/auth/otp-config', (req, res) => {
+  const pn = listPhoneNumbers().find((p) => p.connected && p.display_number);
+  res.json({ enabled: Boolean(pn), number: pn ? String(pn.display_number).replace(/\D/g, '') : null, keyword: 'دخول' });
+});
+
+app.post('/api/auth/otp-verify', async (req, res) => {
+  const { phone, code, recaptcha_token } = req.body ?? {};
+  const cf = await captchaFailure(recaptcha_token);
+  if (cf) return res.status(cf.status).json({ error: cf.error });
+  const p = normalizePhone(phone);
+  const ip = p ?? 'none'; // keyed by number: the app sits behind a proxy so req.ip is shared
+  const f = otpVerifyFails.get(ip);
+  if (f?.lockedUntil > Date.now()) return res.status(429).json({ error: 'محاولات كثيرة. حاول بعد قليل.' });
+  const agent = p && getAgentByPhone(p);
+  if (!agent || !agent.active || !otpStore.verify(p, code)) {
+    const cur = otpVerifyFails.get(ip) ?? { count: 0, lockedUntil: 0 };
+    cur.count += 1;
+    if (cur.count >= 10) { cur.lockedUntil = Date.now() + 10 * 60 * 1000; cur.count = 0; }
+    otpVerifyFails.set(ip, cur);
+    return res.status(401).json({ error: 'الرمز غير صحيح أو منتهي' });
+  }
+  otpVerifyFails.delete(ip);
+  startSession(res, agent);
+});
+
 app.post('/api/auth/login', async (req, res) => {
   const { username, password, recaptcha_token } = req.body ?? {};
-  if (process.env.RECAPTCHA_SECRET) {
-    if (!recaptcha_token) return res.status(400).json({ error: 'أكد أنك لست روبوتًا' });
-    try {
-      const vr = await fetch('https://www.google.com/recaptcha/api/siteverify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ secret: process.env.RECAPTCHA_SECRET, response: String(recaptcha_token) }),
-      });
-      const vd = await vr.json();
-      if (!vd.success) return res.status(400).json({ error: 'فشل التحقق أنك لست روبوتًا — حاول مرة أخرى' });
-    } catch {
-      return res.status(502).json({ error: 'تعذر التحقق — حاول مرة أخرى' });
-    }
-  }
+  const cf = await captchaFailure(recaptcha_token);
+  if (cf) return res.status(cf.status).json({ error: cf.error });
   const uname = String(username ?? '').trim();
   const att = loginAttempts.get(uname);
   if (att?.lockedUntil && att.lockedUntil > Date.now()) {
@@ -229,8 +273,7 @@ app.post('/api/auth/login', async (req, res) => {
     return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' });
   }
   loginAttempts.delete(uname);
-  res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(signSession(agent.id))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 24 * 3600}`);
-  res.json({ ok: true, agent: { id: agent.id, username: agent.username, name: agent.name, role: agent.role } });
+  startSession(res, agent);
 });
 
 app.post('/api/auth/logout', (req, res) => {
@@ -283,6 +326,19 @@ app.post('/api/agents', requireAdmin, (req, res) => {
 app.post('/api/agents/:id/dept', requireAdmin, (req, res) => {
   setAgentDept(Number(req.params.id), req.body?.phone_number_id ? String(req.body.phone_number_id) : null);
   res.json({ ok: true });
+});
+
+// رقم واتساب الموظف لتسجيل الدخول برمز واتساب (فارغ = إيقاف الدخول بالرمز لهذا الحساب)
+app.post('/api/agents/:id/phone', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  if (!getAgent(id)) return res.status(404).json({ error: 'الموظف غير موجود' });
+  const raw = String(req.body?.phone ?? '').trim();
+  const phone = raw ? normalizePhone(raw) : null;
+  if (raw && !phone) return res.status(400).json({ error: 'رقم غير صالح. اكتبه مع رمز الدولة مثل 9665XXXXXXXX' });
+  const owner = phone ? agentIdByPhone(phone) : null;
+  if (owner && owner !== id) return res.status(409).json({ error: 'الرقم مرتبط بحساب آخر' });
+  setAgentPhone(id, phone);
+  res.json({ ok: true, phone });
 });
 
 app.post('/api/agents/:id/toggle', requireAdmin, (req, res) => {
@@ -505,6 +561,7 @@ app.post('/webhook', metaWebhookGuard, (req, res) => {
             for (const msg of value.messages) {
               if(!/^\d{8,20}$/.test(String(msg.from??''))||typeof msg.id!=='string')continue;
               if(db.prepare('SELECT 1 FROM messages WHERE phone_number_id=? AND wa_message_id=?').get(phoneNumberId,msg.id))continue;
+              if (await otpLogin(msg, phoneNumberId)) continue; // login code request from a registered staff number
               const contact = contacts.find((c) => c.wa_id === msg.from);
               const isNewConversation = !conversationExists(msg.from, phoneNumberId);
               logWebhookEvent('message', `رسالة ${msg.type} من ${msg.from}`);

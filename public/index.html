@@ -219,12 +219,22 @@
     <div class="login-sub">منصة واتساب للأعمال</div>
     <div class="gold-line"></div>
     <div class="err" id="loginErr"></div>
+    <div id="pwFields">
     <label>اسم المستخدم</label>
     <input type="text" id="loginUser" autocomplete="username" />
     <label>كلمة السر</label>
     <input type="password" id="loginPass" autocomplete="current-password" />
+    </div>
+    <div id="otpFields" hidden>
+    <p class="login-sub" id="otpHelp" style="text-align:start;line-height:1.9"></p>
+    <label>رقم واتساب حسابك</label>
+    <input type="tel" id="otpPhone" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="9665XXXXXXXX" />
+    <label>الرمز (6 أرقام)</label>
+    <input type="text" id="otpCode" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="one-time-code" />
+    </div>
     <div id="captchaBox" style="margin-top:14px;display:none;justify-content:center"></div>
-    <button class="btn" type="submit">دخول</button>
+    <button class="btn" type="submit" id="loginSubmit">دخول</button>
+    <button class="btn secondary" type="button" id="otpToggle" hidden style="margin-top:10px">الدخول برمز واتساب</button>
   </form>
 </div>
 <header>
@@ -682,7 +692,7 @@
     </div>
     <div class="card">
       <h3>القائمة <button class="btn secondary" style="padding:4px 12px;font-size:12px" onclick="loadAgents()">تحديث</button></h3>
-      <table id="agTable"><thead><tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>القسم</th><th>نشط</th></tr></thead><tbody></tbody></table>
+      <table id="agTable"><thead><tr><th>المستخدم</th><th>الاسم</th><th>الدور</th><th>القسم</th><th>رقم واتساب (للدخول بالرمز)</th><th>نشط</th></tr></thead><tbody></tbody></table>
     </div>
     <div class="card">
       <h3>أداء الموظفين</h3>
@@ -898,11 +908,31 @@ window.__captchaOnload = () => {
   document.head.appendChild(sc);
 })();
 
+let otpMode = false;
+(async () => {
+  try {
+    const c = await api('/api/auth/otp-config');
+    if (!c.enabled || !c.number) return;
+    $('otpToggle').hidden = false;
+    const link = 'https://wa.me/' + c.number + '?text=' + encodeURIComponent(c.keyword);
+    $('otpHelp').innerHTML = t9n('1) أرسل كلمة') + ' «<b>' + esc(c.keyword) + '</b>» ' + t9n('من رقم واتساب حسابك إلى رقم الأكاديمية.') + ' <a href="' + esc(link) + '" target="_blank" rel="noopener">' + t9n('افتح واتساب') + '</a><br>' + t9n('2) سيصلك الرمز كرد في المحادثة. اكتبه هنا.');
+  } catch {}
+})();
+function setOtpMode(on) {
+  otpMode = on;
+  $('pwFields').hidden = on;
+  $('otpFields').hidden = !on;
+  $('loginSubmit').textContent = on ? t9n('دخول بالرمز') : t9n('دخول');
+  $('otpToggle').textContent = on ? t9n('الدخول بكلمة السر') : t9n('الدخول برمز واتساب');
+  $('loginErr').style.display = 'none';
+}
+$('otpToggle').onclick = () => setOtpMode(!otpMode);
+
 $('loginForm').onsubmit = async (e) => {
   e.preventDefault();
   $('loginErr').style.display = 'none';
   try {
-    const body = { username: $('loginUser').value.trim(), password: $('loginPass').value };
+    const body = otpMode ? { phone: $('otpPhone').value.trim(), code: $('otpCode').value.trim() } : { username: $('loginUser').value.trim(), password: $('loginPass').value };
     if (captchaSiteKey) {
       const tok = (window.grecaptcha && captchaWidgetId !== null) ? grecaptcha.getResponse(captchaWidgetId) : '';
       if (!tok) {
@@ -912,8 +942,8 @@ $('loginForm').onsubmit = async (e) => {
       }
       body.recaptcha_token = tok;
     }
-    const r = await api('/api/auth/login', { body });
-    $('loginPass').value = '';
+    const r = await api(otpMode ? '/api/auth/otp-verify' : '/api/auth/login', { body });
+    $('loginPass').value = ''; $('otpCode').value = '';
     showLogin(false);
     await initMe(r.agent);
     loadHealth(); loadConvos(); loadPhoneNumbers(); loadDashboard();
@@ -969,7 +999,7 @@ async function loadAgents() {
     tb.innerHTML = '';
     for (const a of agents) {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td dir="ltr">${esc(a.username)}</td><td>${esc(a.name)}</td><td>${a.role === 'admin' ? t9n('مدير') : t9n('موظف')}</td><td>${a.phone_number_id ? esc(deptLabel(a.phone_number_id) || a.phone_number_id) : t9n('غير مرتبط')}</td><td><input type="checkbox" ${a.active ? 'checked' : ''} onchange="toggleAgent(${a.id}, this.checked)" /></td>`;
+      tr.innerHTML = `<td dir="ltr">${esc(a.username)}</td><td>${esc(a.name)}</td><td>${a.role === 'admin' ? t9n('مدير') : t9n('موظف')}</td><td>${a.phone_number_id ? esc(deptLabel(a.phone_number_id) || a.phone_number_id) :  t9n('غير مرتبط')}</td><td dir="ltr">${a.phone ? esc(a.phone) : '-'} <button class="btn secondary" style="padding:3px 10px;font-size:12px" onclick="setAgentPhone(${a.id}, ${esc(JSON.stringify(a.phone || ''))})">${t9n('تعديل')}</button></td><td><input type="checkbox" ${a.active ? 'checked' : ''} onchange="toggleAgent(${a.id}, this.checked)" /></td>`;
       tb.appendChild(tr);
     }
   } catch {}
@@ -988,6 +1018,12 @@ $('agAdd').onclick = async () => {
   }
 };
 
+async function setAgentPhone(id, cur) {
+  const v = prompt(t9n('رقم واتساب الموظف مع رمز الدولة (اتركه فارغًا لإيقاف الدخول بالرمز)'), cur || '');
+  if (v === null) return;
+  try { await api(`/api/agents/${id}/phone`, { body: { phone: v } }); loadAgents(); }
+  catch (err) { $('agErr').textContent = err.message; $('agErr').style.display = 'block'; }
+}
 async function toggleAgent(id, active) { await api(`/api/agents/${id}/toggle`, { body: { active } }); }
 window.toggleAgent = toggleAgent;
 
