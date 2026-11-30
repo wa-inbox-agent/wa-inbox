@@ -120,7 +120,8 @@ const wrap = (fn) => async (req, res) => {
 
 // ---------- المصادقة وتعدد الموظفين ----------
 
-const AUTH_SECRET = process.env.AUTH_SECRET || randomBytes(32).toString('hex');
+// Stable across restarts: explicit AUTH_SECRET, else derived from the Meta app secret, else random (sessions reset on restart).
+const AUTH_SECRET = process.env.AUTH_SECRET || (process.env.META_APP_SECRET ? createHmac('sha256', process.env.META_APP_SECRET).update('wa-inbox-session-v1').digest('hex') : randomBytes(32).toString('hex'));
 const COOKIE = 'wa_session';
 
 function hashPassword(password) {
