@@ -7,7 +7,7 @@ const TOKEN = process.env.BACKUP_TOKEN;
 const dataDir = path.join(process.cwd(), 'data');
 const DB_PATH = path.join(dataDir, 'wa-inbox.db');
 const SNAP_PATH = path.join(dataDir, 'snapshot.db');
-const REMOTE_PATH = 'wa-inbox.db';
+const REMOTE_PATH = process.env.BACKUP_PATH || 'wa-inbox-store.db'; // never the chamber file
 
 export const backupEnabled = Boolean(REPO && TOKEN && !String(TOKEN).startsWith('SET_ME'));
 
