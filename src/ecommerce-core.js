@@ -23,7 +23,7 @@ export function verifyWebhook({provider,rawBody,headers,credentials}){
   return false;
 }
 const topics={
-  salla:{'abandoned.cart':'abandoned','abandoned.cart.updated':'abandoned','abandoned.cart.status.changed':'cart-status','order.created':'order-created','order.status.updated':'order-status','order.payment.updated':'payment-status'},
+  salla:{'abandoned.cart':'abandoned','abandoned.cart.updated':'abandoned','abandoned.cart.status.changed':'cart-status','abandoned.cart.purchased':'converted','order.created':'order-created','order.status.updated':'order-status','order.payment.updated':'payment-status','order.refunded':'payment-status','order.cancelled':'order-status'},
   zid:{'abandoned_cart.created':'abandoned','abandoned_cart.completed':'converted','order.create':'order-created','order.status.update':'order-status','order.payment_status.update':'payment-status'},
   shopify:{'carts/create':'cart-observed','carts/update':'cart-observed','checkouts/create':'checkout-observed','checkouts/update':'checkout-observed','orders/create':'order-created','orders/paid':'paid','orders/fulfilled':'fulfilled'}
 };

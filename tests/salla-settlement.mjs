@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import {assessSallaSettlement as a} from '../src/provider-protocol.js';
+let n=0;const eq=(x,y)=>{assert.equal(x,y);n++;};const T={amount:100.1,currency:'SAR'};
+const f=(status,amount,currency='SAR')=>({id:1,orderId:'1',status,amount,currency});
+eq(a([],T).state,'unpaid');eq(a([f('canceled',100.1)],T).state,'unpaid');
+eq(a([f('paid',100.1)],T).state,'fully-paid-candidate');eq(a([f('paid',100.1)],T).advisoryOnly,true);
+eq(a([f('paid',50),f('paid',50.1)],T).state,'fully-paid-candidate');
+eq(a([f('paid',50)],T).state,'partially-paid');eq(a([f('paid',200)],T).state,'review');
+eq(a([f('paid',100.1),f('pending',5)],T).state,'pending');eq(a([f('initiated',100.1)],T).state,'pending');
+eq(a([f('paid',100.1),f('refunded',100.1)],T).state,'refund-review');eq(a([f('partial_refunded',10)],T).state,'refund-review');
+eq(a([f('paid',100.1,'USD')],T).state,'review');
+for(const bad of [null,{},{amount:'1',currency:'SAR'},{amount:-1,currency:'SAR'},{amount:1,currency:'sar'},{amount:NaN,currency:'SAR'}])eq(a([f('paid',1)],bad).state,'review');
+console.log('PASS '+n+' settlement advisory assertions; pure function, no transport.');

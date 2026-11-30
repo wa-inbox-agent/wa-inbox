@@ -130,3 +130,8 @@ wa-inbox/
 ### المرحلة 3 (أ)
 - **جهات الاتصال**: استيراد باللصق (رقم، اسم، أقسام)، تسجيل تلقائي لأي رقم يراسل، إلغاء اشتراك يدوي أو تلقائي عند ورود "إيقاف"/"stop" — الحملات لا ترسل لمن ألغى الاشتراك.
 - **جدولة الحملات**: تحديد وقت إرسال لاحق لأي حملة، وتبدأ تلقائيًا في موعدها، مع إمكانية الاستهداف بقسم (تاج) من جهات الاتصال.
+
+
+## Local acceptance replay
+
+`scripts/acceptance-replay.mjs` provides synthetic-only loopback replay with limited mechanical checks; capture and real credentials are inactive; see docs/ECOMMERCE-ONBOARDING.md. No live calls, no sending.

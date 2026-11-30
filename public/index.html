@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>منصة واتساب للأعمال</title>
 <link rel="icon" type="image/png" href="/favicon.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   [hidden] { display: none !important; }
@@ -244,8 +241,9 @@
 
 nav .ico{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0} .brand .logo-tile .brand-initial{color:var(--navy);min-width:22px;min-height:22px} #notifBtn svg{display:block}
 </style>
+<link rel="stylesheet" href="/ux-theme.css" />
 </head>
-<body>
+<body data-product="sale">
 <div id="loginOverlay" hidden>
   <form id="licenseForm" hidden>
     <div class="brand-initial big">و</div>
@@ -434,6 +432,7 @@ nav .ico{display:inline-flex;align-items:center;justify-content:center;flex-shri
     </div>
     <h2>لوحة التحكم</h2>
     <div class="dash-cards" id="dashCards"></div>
+<div class="ux-dashboard-grid">
     <div class="card">
       <h3>ملخص اليوم</h3>
       <div id="dailyDigest" style="font-size:14px;line-height:2"></div>
@@ -453,6 +452,7 @@ nav .ico{display:inline-flex;align-items:center;justify-content:center;flex-shri
       <div id="dashNumbers" style="margin-bottom:10px"></div>
       <a class="btn secondary" style="font-size:12.5px;text-decoration:none" href="/api/admin/backup" download>⬇ تحميل نسخة احتياطية كاملة (JSON)</a>
     </div>
+</div>
   </div>
 </div>
 
@@ -812,6 +812,7 @@ nav .ico{display:inline-flex;align-items:center;justify-content:center;flex-shri
     <div class="card">
       <h3>إنشاء مفتاح جديد</h3>
       <label>اسم النظام المستخدم للمفتاح</label>
+      <label>نطاق مفتاح الربط</label><select id="keyScope"><option value="">اختر قسمًا</option></select><div class="hint">لا تشارك مفتاح كل الأقسام مع موظفي الأقسام. المفاتيح القديمة غير المقيدة للمدير فقط.</div>
       <input type="text" id="keyLabel" placeholder="مثال: نظام العضويات" />
       <button class="btn" id="keyCreate">إنشاء</button>
       <div id="keyResult" class="hint" dir="ltr" style="direction:ltr;text-align:left;margin-top:10px;word-break:break-all"></div>
@@ -831,7 +832,7 @@ nav .ico{display:inline-flex;align-items:center;justify-content:center;flex-shri
       <label>Verify Token</label>
       <input type="text" id="mtVerify" dir="ltr" />
       <div class="hint">عنوان الـ Webhook الذي تضعه في لوحة ميتا: <span dir="ltr" id="mtHookUrl"></span> مع الـ Verify Token أعلاه.</div>
-      <button class="btn" id="mtSave">حفظ</button>
+      <label>Meta App Secret <span class="hint" id="mtSecretHint"></span></label><input type="password" id="mtSecret" dir="ltr" autocomplete="new-password" placeholder="اتركه فارغًا للإبقاء على الحالي" /><p class="hint">الوارد في هذه النسخة المحلية لا يقبل أي طلب بدون توقيع صحيح. احفظ App Secret الصحيح ثم تحقق من الرقم. هذا ليس Access Token أو Verify Token.</p><button type="button" class="btn secondary" id="mtVerifyNumber">التحقق من ملكية الرقم عبر ميتا</button><p class="hint" id="mtNumberStatus" role="status"></p><button class="btn" id="mtSave">حفظ</button>
     </div>
     <div class="card">
       <h3>المفاتيح <button class="btn secondary" style="padding:4px 12px;font-size:12px" onclick="loadKeys()">تحديث</button></h3>
@@ -856,7 +857,7 @@ nav .ico{display:inline-flex;align-items:center;justify-content:center;flex-shri
       <label>الدور</label>
       <select id="agRole"><option value="agent">موظف</option><option value="admin">مدير</option></select>
       <label>القسم (رقم الواتساب)</label>
-      <select id="agDept"><option value="">بدون ربط - يشوف المسند إليه والمتاح</option></select>
+      <select id="agDept"><option value="">بدون ربط - لا وصول لبيانات الأقسام</option></select>
       <button class="btn" id="agAdd">إضافة</button>
     </div>
     <div class="card">
@@ -907,7 +908,7 @@ nav .ico{display:inline-flex;align-items:center;justify-content:center;flex-shri
         <textarea id="ruleOptions" rows="5" placeholder="1 | الاشتراكات | تفاصيل الاشتراكات...&#10;2 | الفعاليات | تفاصيل الفعاليات..."></textarea>
       </div>
       <button class="btn" id="ruleAdd">إضافة القاعدة</button>
-      <div class="hint">أول قاعدة تطابق هي اللي بتتنفذ، وقواعد القسم مقدّمة على قواعد "كل الأقسام". في القوائم: العميل يضغط زر أو يختار من قائمة واتساب تفاعلية (أو يرد برقم الخيار) فيصله رده. قاعدة "تحويل لموظف" توقف البوت عن المحادثة ليتولاها الفريق (الرد اختياري). الرد اليدوي من صندوق الوارد يوقف البوت عن المحادثة دي تلقائيًا حتى تعيد تفعيله من رأس المحادثة.</div>
+      <div class="hint">سجل اتصال مصدر الوارد للمدير فقط. القواعد القديمة وإعدادات البوت القديمة تخص القسم الافتراضي فقط. في القوائم: العميل يضغط زر أو يختار من قائمة واتساب تفاعلية (أو يرد برقم الخيار) فيصله رده. قاعدة "تحويل لموظف" توقف البوت عن المحادثة ليتولاها الفريق (الرد اختياري). الرد اليدوي من صندوق الوارد يوقف البوت عن المحادثة دي تلقائيًا حتى تعيد تفعيله من رأس المحادثة.</div>
     </div>
     <div class="card">
       <h3>القواعد الحالية</h3>
@@ -1158,9 +1159,11 @@ async function loadMetaSettings() {
     $('mtWaba').value = m.waba_id || '';
     $('mtVerify').value = m.wa_verify_token || '';
     $('mtTokenHint').textContent = m.wa_token_masked ? `(الحالي: ${m.wa_token_masked})` : '(غير مُدخل بعد)';
+    $('mtSecretHint').textContent=m.wa_app_secret_configured?'(محفوظ، لا يعرض)':'(مطلوب لحماية الوارد)';
     $('mtHookUrl').textContent = location.origin + '/webhook';
   } catch {}
 }
+$('mtVerifyNumber').onclick=async()=>{const b=$('mtVerifyNumber');b.disabled=true;try{await api('/api/phone-numbers/verify-configured',{body:{}});$('mtNumberStatus').textContent='تم التحقق من الرقم. لم ترسل أي رسالة.';phoneNumberSignature='';await loadPhoneNumbers();}catch(e){$('mtNumberStatus').textContent=e.message;}finally{b.disabled=false;}};
 $('mtSave').onclick = async () => {
   $('metaErr').style.display = 'none';
   try {
@@ -1171,7 +1174,9 @@ $('mtSave').onclick = async () => {
       wa_verify_token: $('mtVerify').value.trim(),
     };
     if ($('mtToken').value.trim()) body.wa_token = $('mtToken').value.trim();
+    if($('mtSecret').value.trim())body.wa_app_secret=$('mtSecret').value.trim();
     await api('/api/settings/meta', { body });
+    $('mtSecret').value='';
     $('mtToken').value = '';
     await applyBrand();
     await loadMetaSettings();
@@ -1211,7 +1216,19 @@ async function initMe(agent) {
   $('agentsNav').hidden = agent.role !== 'admin';
   $('apiNav').hidden = agent.role !== 'admin';
   $('ecommerceNav').hidden = agent.role !== 'admin';
-  if (agent.role === 'admin') loadAgents();
+  if (agent.role !== 'admin') {
+    const n=document.querySelector('[data-view=templates]'); if(n)n.hidden=true;
+    $('whEvents').closest('.card').hidden=true;
+    $('view-reports').querySelector('h2').textContent='تقارير القسم';
+    const notice=document.createElement('div');notice.className='hint';notice.style.cssText='background:#eef4fc;padding:12px;border-radius:10px;margin-bottom:14px';notice.textContent=agent.phone_number_id?'هذه الإعدادات والبيانات تخص قسم حساب الموظف فقط. إدارة البوت لا تغيّر إعدادات الأقسام الأخرى.':'حساب الموظف غير مربوط بقسم. لا وصول لبيانات الأقسام حتى يحدد المدير القسم.';
+    document.querySelector('#view-bot .page').prepend(notice);
+  }
+  if (agent.role === 'admin') {
+    loadAgents();
+    api('/api/admin/security-status').then(status=>{
+      if(!status.signature_enforced){const n=document.createElement('div');n.className='hint';n.style.cssText='background:#fff4d4;color:#644400;padding:8px 16px;text-align:center';n.textContent='تنبيه للمدير: الوارد مرفوض حتى تضبط App Secret الصحيح. فصل صلاحيات الموظفين لا يغني عن حماية مصدر الوارد.';document.querySelector('#view-dashboard .page').prepend(n);}
+    }).catch(()=>{});
+  }
 }
 
 async function loadAgents() {
@@ -1224,13 +1241,13 @@ async function loadAgents() {
     const { agents } = await api('/api/agents');
     agentList = agents;
     const deptSel = $('agDept');
-    deptSel.innerHTML = `<option value="">${t9n('بدون ربط - يشوف المسند إليه والمتاح')}</option>` +
-      phoneNumbers.map((p) => `<option value="${p.phone_number_id}">${esc(p.label || p.display_number || p.phone_number_id)}</option>`).join('');
+    deptSel.innerHTML = `<option value="">${t9n('بدون ربط - لا وصول لبيانات الأقسام')}</option>` +
+      phoneNumbers.map((p) => `<option value="${esc(p.phone_number_id)}">${esc(p.label || p.display_number || p.phone_number_id)}</option>`).join('');
     const tb = document.querySelector('#agTable tbody');
     tb.innerHTML = '';
     for (const a of agents) {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td dir="ltr">${a.username}</td><td>${a.name}</td><td>${a.role === 'admin' ? t9n('مدير') : t9n('موظف')}</td><td>${a.phone_number_id ? esc(deptLabel(a.phone_number_id) || a.phone_number_id) : t9n('غير مرتبط')}</td><td><input type="checkbox" ${a.active ? 'checked' : ''} onchange="toggleAgent(${a.id}, this.checked)" /></td>`;
+      tr.innerHTML = `<td dir="ltr">${esc(a.username)}</td><td>${esc(a.name)}</td><td>${a.role === 'admin' ? t9n('مدير') : t9n('موظف')}</td><td>${a.phone_number_id ? esc(deptLabel(a.phone_number_id) || a.phone_number_id) : t9n('غير مرتبط')}</td><td><input type="checkbox" ${a.active ? 'checked' : ''} onchange="toggleAgent(${a.id}, this.checked)" /></td>`;
       tb.appendChild(tr);
     }
   } catch {}
@@ -1264,7 +1281,7 @@ function renderAssignArea(assignedName, assignedId) {
   if (!me) { el.innerHTML = ''; return; }
   let html = assignedName ? `📌 ${assignedName}` : t9n('📌 غير مسندة');
   if (me.role === 'admin' && agentList.length) {
-    html += ` <select id="assignSel" style="width:auto;padding:2px 6px;font-size:12px"><option value="">${t9n('فك الإسناد')}</option>${agentList.filter((a) => a.active).map((a) => `<option value="${a.id}" ${a.id === assignedId ? 'selected' : ''}>${a.name}</option>`).join('')}</select>`;
+    html += ` <select id="assignSel" style="width:auto;padding:2px 6px;font-size:12px"><option value="">${t9n('فك الإسناد')}</option>${agentList.filter((a) => a.active).map((a) => `<option value="${a.id}" ${a.id === assignedId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>`;
   } else if (!assignedName) {
     html += ` <button class="btn secondary" style="padding:2px 10px;font-size:12px;margin:0" onclick="assignTo(${me.id})">${t9n('إسناد إليّ')}</button>`;
   } else if (assignedId === me.id) {
@@ -1276,7 +1293,16 @@ function renderAssignArea(assignedName, assignedId) {
 }
 window.assignTo = assignTo;
 const fmtTime = (ms) => new Date(ms).toLocaleString(LANG === 'ar' ? 'ar' : 'en', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
-const linkify = (s2) => esc(s2).replace(/(https?:\/\/[^\s<>"']+)/g, '<a href="$1" target="_blank" rel="noopener" dir="ltr">$1</a>');
+const linkify = (value) => {
+  const text=String(value??'');let out='',start=0;
+  for(const match of text.matchAll(/https?:\/\/[^\s<>"']+/g)){
+    out+=esc(text.slice(start,match.index));
+    try {const u=new URL(match[0]);out+='<a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer" dir="ltr">'+esc(match[0])+'</a>';}
+    catch {out+=esc(match[0]);}
+    start=match.index+match[0].length;
+  }
+  return out+esc(text.slice(start));
+};
 const dayLabel = (ms) => {
   const d = new Date(ms);
   const today = new Date();
@@ -1371,7 +1397,7 @@ window.loadDashboard = loadDashboard;
 
 // ===== الملف التجاري =====
 function fillNumberSelect(sel) {
-  sel.innerHTML = phoneNumbers.map((p) => `<option value="${p.phone_number_id}">${esc(p.label || p.display_number || p.phone_number_id)}</option>`).join('');
+  sel.innerHTML = phoneNumbers.map((p) => `<option value="${esc(p.phone_number_id)}">${esc(p.label || p.display_number || p.phone_number_id)}</option>`).join('');
 }
 async function loadProfile() {
   $('profErr').style.display = 'none';
@@ -1422,7 +1448,7 @@ async function loadQuick() {
     const approved = templates.filter((t) => t.status === 'APPROVED');
     const sel = $('quickTemplate');
     sel.innerHTML = approved.length ? '' : '<option value="">' + t9n('لا توجد قوالب معتمدة بعد') + '</option>';
-    for (const t of approved) sel.innerHTML += `<option value="${t.name}" data-lang="${t.language}">${t.name} (${t.language})</option>`;
+    for (const t of approved) sel.innerHTML += `<option value="${esc(t.name)}" data-lang="${esc(t.language)}">${esc(t.name)} (${esc(t.language)})</option>`;
     const showPreview = () => {
       const t = approved.find((x) => x.name === sel.value);
       const body = (t?.components ?? []).find((c) => c.type === 'BODY')?.text ?? '';
@@ -1464,7 +1490,7 @@ async function loadBlocked() {
     const blocked = (contacts ?? []).filter((c) => c.opted_out);
     const tb = document.querySelector('#blockedTable tbody');
     tb.innerHTML = blocked.map((c) =>
-      `<tr><td dir="ltr">${c.phone}</td><td>${esc(c.name || '—')}</td><td><button class="btn secondary" style="padding:4px 12px;font-size:12px" onclick="unblockContact('${c.phone}')">${t9n('إلغاء الحظر')}</button></td></tr>`
+      `<tr><td dir="ltr">${esc(c.phone)}</td><td>${esc(c.name || '—')}</td><td><button class="btn secondary" style="padding:4px 12px;font-size:12px" onclick="unblockContact(${esc(JSON.stringify(c.phone))})">${t9n('إلغاء الحظر')}</button></td></tr>`
     ).join('') || '<tr><td colspan="3" style="color:var(--muted)">' + t9n('لا محظورين') + '</td></tr>';
   } catch {}
 }
@@ -1559,11 +1585,13 @@ function notifyNewMessages(conversations) {
 }
 let phoneNumbers = [];
 let defaultPnId = null;
+let phoneNumberSignature = null;
 let deptFilter = 'all';
 let currentPn = null;
 async function loadPhoneNumbers() {
   try {
     const d = await api('/api/phone-numbers');
+    const signature=JSON.stringify(d);if(signature===phoneNumberSignature)return;phoneNumberSignature=signature;
     phoneNumbers = d.phone_numbers ?? [];
     defaultPnId = d.default_id ?? null;
     renderDeptChips();
@@ -1578,7 +1606,7 @@ function renderDeptChips() {
   if (!el) return;
   let html = `<button class="chip dept-chip${deptFilter === 'all' ? ' active' : ''}" data-dept="all">${t9n('كل الأقسام')}</button>`;
   for (const p of phoneNumbers) {
-    html += `<button class="chip dept-chip${deptFilter === p.phone_number_id ? ' active' : ''}" data-dept="${p.phone_number_id}">${esc(p.label || p.display_number || p.phone_number_id)}${p.is_default ? ' ★' : ''}</button>`;
+    html += `<button class="chip dept-chip${deptFilter === p.phone_number_id ? ' active' : ''}" data-dept="${esc(p.phone_number_id)}">${esc(p.label || p.display_number || p.phone_number_id)}${p.is_default ? ' ★' : ''}</button>`;
   }
   html += `<button class="chip dept-chip" id="deptRenameBtn" title="${t9n('إعادة تسمية القسم')}">✏️</button>`;
   el.innerHTML = html;
@@ -1681,7 +1709,7 @@ $('transferBtn').onclick = () => {
   if (!m.hidden) {
     const others = phoneNumbers.filter((p) => p.phone_number_id !== currentPn);
     if (!others.length) { alert(t9n('لا توجد أقسام أخرى للتحويل')); m.hidden = true; return; }
-    $('transferSel').innerHTML = others.map((p) => `<option value="${p.phone_number_id}">${esc(p.label || p.display_number || p.phone_number_id)}</option>`).join('');
+    $('transferSel').innerHTML = others.map((p) => `<option value="${esc(p.phone_number_id)}">${esc(p.label || p.display_number || p.phone_number_id)}</option>`).join('');
   }
 };
 
@@ -1711,7 +1739,7 @@ $('contactPanelBtn').onclick = () => { $('contactPanel').hidden = !$('contactPan
 async function loadContactPanel(waId) {
   $('cpSaved').hidden = true;
   try {
-    const c = await api(`/api/contacts/${waId}`);
+    const c = await api(`/api/contacts/${waId}?pn=${encodeURIComponent(currentPn||'')}`);
     $('cpName').value = c.name || '';
     $('cpTags').value = c.tags || '';
     $('cpNotes').value = c.notes || '';
@@ -1725,7 +1753,7 @@ async function loadContactPanel(waId) {
 
 $('cpSave').onclick = async () => {
   if (!currentWaId) return;
-  await api(`/api/contacts/${currentWaId}`, { body: {
+  await api(`/api/contacts/${currentWaId}`, { body: { pn:currentPn,
     name: $('cpName').value,
     tags: $('cpTags').value.split(/\s+/).filter(Boolean),
     notes: $('cpNotes').value,
@@ -1737,14 +1765,14 @@ $('cpSave').onclick = async () => {
 $('cpOptOut').onclick = async () => {
   if (!currentWaId) return;
   const next = $('cpOptOut').dataset.state !== '1';
-  await api(`/api/contacts/${currentWaId}/optout`, { body: { opted_out: next } });
+  await api(`/api/contacts/${currentWaId}/optout`, { body: { opted_out: next, pn:currentPn } });
   loadContactPanel(currentWaId);
 };
 
 async function loadTeamNotes() {
   if (!currentWaId) return;
   try {
-    const { notes } = await api(`/api/conversations/${currentWaId}/notes`);
+    const { notes } = await api(`/api/conversations/${currentWaId}/notes?pn=${encodeURIComponent(currentPn||'')}`);
     $('cpTeamNotes').innerHTML = notes.map((n) => `<div class="note"><div>${esc(n.body)}</div><div class="meta">${esc(n.agent_name || '')} · ${fmtTime(n.created_at)}</div></div>`).join('')
       || '<div style="color:var(--muted);font-size:12px">' + t9n('لا ملاحظات بعد') + '</div>';
   } catch {}
@@ -1754,7 +1782,7 @@ $('cpNoteAdd').onclick = async () => {
   const body = $('cpNoteInput').value.trim();
   if (!body || !currentWaId) return;
   $('cpNoteInput').value = '';
-  await api(`/api/conversations/${currentWaId}/notes`, { body: { body } });
+  await api(`/api/conversations/${currentWaId}/notes`, { body: { body, pn:currentPn } });
   loadTeamNotes();
 };
 
@@ -1799,18 +1827,18 @@ async function loadMessages() {
     if (m.quoted_body != null || m.quoted_type) {
       const who = m.quoted_direction === 'outbound' ? (m.quoted_sender || t9n('أنت')) : ($('chatTitle').textContent.split(' — ')[0] || '');
       const qtext = m.quoted_body ? m.quoted_body : msgLabel(m.quoted_type);
-      mediaHtml += `<div class="quoted" data-qid="${m.quoted_wa_id}"><div class="qwho">${esc(who)}</div><div class="qbody">${esc(qtext).slice(0, 90)}</div></div>`;
+      mediaHtml += `<div class="quoted" data-qid="${esc(m.quoted_wa_id)}"><div class="qwho">${esc(who)}</div><div class="qbody">${esc(qtext).slice(0, 90)}</div></div>`;
     }
     if (m.media_id) {
       const url = `/api/media/${m.id}`;
       if (m.type === 'image' || m.type === 'sticker') mediaHtml = `<a href="${url}" target="_blank"><img src="${url}" style="max-width:240px;border-radius:6px;display:block" loading="lazy" /></a>`;
       else if (m.type === 'video') mediaHtml = `<video src="${url}" controls style="max-width:240px;border-radius:6px"></video>`;
       else if (m.type === 'audio' || m.type === 'voice') mediaHtml = `<audio src="${url}" controls></audio>`;
-      else mediaHtml = `<a href="${url}" target="_blank" style="color:var(--info)">📎 ${m.filename || t9n('مستند مرفق')}</a>`;
+      else mediaHtml = `<a href="${url}" target="_blank" style="color:var(--info)">📎 ${esc(m.filename || t9n('مستند مرفق'))}</a>`;
     } else if (m.type !== 'text' && m.type !== 'interactive') {
-      mediaHtml = `<span style="color:var(--muted)">[${m.type}]</span> `;
+      mediaHtml = `<span style="color:var(--muted)">[${esc(m.type)}]</span> `;
     }
-    div.innerHTML = `${mediaHtml}${m.body ? `<div>${linkify(m.body)}</div>` : ''}<div class="meta">${m.bot ? '<span class="bot-tag">' + t9n('🤖 بوت') + '</span> ' : ''}${m.sender ? `<span style="color:var(--purple)">${m.sender}</span> ` : ''}${fmtTime(m.created_at)}${statusMark(m)}</div>`;
+    div.innerHTML = `${mediaHtml}${m.body ? `<div>${linkify(m.body)}</div>` : ''}<div class="meta">${m.bot ? '<span class="bot-tag">' + t9n('🤖 بوت') + '</span> ' : ''}${m.sender ? `<span style="color:var(--purple)">${esc(m.sender)}</span> ` : ''}${fmtTime(m.created_at)}${statusMark(m)}</div>`;
     const rb = document.createElement('button');
     rb.className = 'msg-reply';
     rb.textContent = '↩';
@@ -2057,7 +2085,7 @@ async function loadTemplates() {
     for (const t of templates) {
       const bodyText = (t.components ?? []).find((c) => c.type === 'BODY')?.text ?? '';
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td dir="ltr">${t.name}</td><td>${t.category}</td><td style="font-size:12px;max-width:260px;white-space:pre-wrap">${esc(bodyText).slice(0, 120)}</td><td><span class="pill ${t.status}">${statusLabel(t.status)}</span></td><td style="white-space:nowrap"><button class="btn secondary" style="padding:2px 10px;font-size:12px" onclick="testTemplate('${t.name}', '${t.language}')">${t9n('تجربة')}</button> <button class="btn secondary" style="padding:2px 10px;font-size:12px" onclick="delTemplate('${t.name}')">${t9n('حذف')}</button></td>`;
+      tr.innerHTML = `<td dir="ltr">${esc(t.name)}</td><td>${esc(t.category)}</td><td style="font-size:12px;max-width:260px;white-space:pre-wrap">${esc(bodyText).slice(0, 120)}</td><td><span class="pill ${esc(t.status)}">${esc(statusLabel(t.status))}</span></td><td style="white-space:nowrap"><button class="btn secondary" style="padding:2px 10px;font-size:12px" onclick="testTemplate(${esc(JSON.stringify(t.name))}, ${esc(JSON.stringify(t.language))})">${t9n('تجربة')}</button> <button class="btn secondary" style="padding:2px 10px;font-size:12px" onclick="delTemplate(${esc(JSON.stringify(t.name))})">${t9n('حذف')}</button></td>`;
       tb.appendChild(tr);
     }
     if (!templates.length) tb.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">' + t9n('لا توجد قوالب بعد') + '</td></tr>';
@@ -2124,7 +2152,7 @@ async function loadApprovedTemplates() {
     const sel = $('campTemplate');
     sel.innerHTML = '';
     if (!approvedTpls.length) sel.innerHTML = '<option value="">' + t9n('لا توجد قوالب معتمدة بعد') + '</option>';
-    for (const t of approvedTpls) sel.innerHTML += `<option value="${t.name}" data-lang="${t.language}">${t.name} (${t.language})</option>`;
+    for (const t of approvedTpls) sel.innerHTML += `<option value="${esc(t.name)}" data-lang="${esc(t.language)}">${esc(t.name)} (${esc(t.language)})</option>`;
     renderCampTplPreview();
   } catch {}
 }
@@ -2147,6 +2175,10 @@ $('campTemplate').onchange = renderCampTplPreview;
 
 let campFilter = 'all';
 async function loadCampaigns() {
+  if ($('campNumber') && !$('campNumber').dataset.filled && phoneNumbers.length) {
+    $('campNumber').dataset.filled = '1';
+    $('campNumber').innerHTML = '<option value="">' + t9n('الافتراضي') + '</option>' + phoneNumbers.map((p) => `<option value="${esc(p.phone_number_id)}">${esc(p.label || p.display_number || p.phone_number_id)}</option>`).join('');
+  }
   const { campaigns } = await api('/api/campaigns');
   const list = campaigns.filter((c) => campFilter === 'all' || c.status === campFilter);
   const tb = document.querySelector('#campTable tbody');
@@ -2154,7 +2186,7 @@ async function loadCampaigns() {
   for (const c of list) {
     const eng = c.sent ? Math.round((c.read / c.sent) * 100) + '%' : '—';
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${c.name}</td><td dir="ltr">${c.template_name}</td><td>${c.total}</td><td>${c.sent}</td><td>${c.failed}</td><td class="eng">${eng}</td><td><span class="pill ${c.status}">${statusLabel(c.status)}</span></td><td style="font-size:12px">${c.scheduled_at ? fmtTime(c.scheduled_at) : '—'}</td><td><button class="btn secondary" style="padding:4px 12px;font-size:12px" onclick="showCampaign(${c.id}, '${c.name.replace(/'/g, '')}')">${t9n('التفاصيل')}</button></td>`;
+    tr.innerHTML = `<td>${esc(c.name)}${c.phone_number_id ? ` <span style="font-size:11px;color:var(--muted)">· ${esc(deptLabel(c.phone_number_id) || c.phone_number_id)}</span>` : ''}</td><td dir="ltr">${esc(c.template_name)}</td><td>${c.total}</td><td>${c.sent}</td><td>${c.failed}</td><td class="eng">${eng}</td><td><span class="pill ${esc(c.status)}">${esc(statusLabel(c.status))}</span></td><td style="font-size:12px">${c.scheduled_at ? fmtTime(c.scheduled_at) : '—'}</td><td><button class="btn secondary" style="padding:4px 12px;font-size:12px" onclick="showCampaign(${c.id}, '')">${t9n('التفاصيل')}</button></td>`;
     tb.appendChild(tr);
   }
   if (!list.length) tb.innerHTML = '<tr><td colspan="9" style="color:var(--muted)">' + t9n('لا توجد حملات بعد') + '</td></tr>';
@@ -2167,15 +2199,15 @@ document.querySelectorAll('#campFilters .chip').forEach((b) => (b.onclick = () =
 }));
 
 async function showCampaign(id, name) {
-  const { recipients } = await api(`/api/campaigns/${id}`);
+  const { recipients, campaign } = await api(`/api/campaigns/${id}`);
   $('campDetail').hidden = false;
   $('campExport').href = `/api/export/campaigns/${id}.csv`;
-  $('campDetailTitle').textContent = t9n('مستلمو حملة') + ': ' + name;
+  $('campDetailTitle').textContent = t9n('مستلمو حملة') + ': ' + (campaign?.name || name);
   const tb = document.querySelector('#campRecTable tbody');
   tb.innerHTML = '';
   for (const r of recipients) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td dir="ltr">${r.wa_id}</td><td><span class="pill ${r.status}">${statusLabel(r.status)}</span></td><td style="font-size:12px;color:var(--muted)">${r.error || ''}</td>`;
+    tr.innerHTML = `<td dir="ltr">${esc(r.wa_id)}</td><td><span class="pill ${esc(r.status)}">${esc(statusLabel(r.status))}</span></td><td style="font-size:12px;color:var(--muted)">${esc(r.error || '')}</td>`;
     tb.appendChild(tr);
   }
 }
@@ -2249,7 +2281,7 @@ async function loadContacts() {
   tb.innerHTML = '';
   for (const c of contacts) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td dir="ltr">${c.phone}</td><td>${c.name || '—'}</td><td>${c.tags || '—'}</td><td><input type="checkbox" ${c.opted_out ? '' : 'checked'} onchange="toggleOptOut('${c.phone}', !this.checked)" /></td><td><button class="btn danger" style="padding:4px 12px;font-size:12px" onclick="delContact('${c.phone}')">${t9n('حذف')}</button></td>`;
+    tr.innerHTML = `<td dir="ltr">${esc(c.phone)}</td><td>${esc(c.name || '—')}</td><td>${esc(c.tags || '—')}</td><td><input type="checkbox" ${c.opted_out ? '' : 'checked'} onchange="toggleOptOut(${esc(JSON.stringify(c.phone))}, !this.checked)" /></td><td><button class="btn danger" style="padding:4px 12px;font-size:12px" onclick="delContact(${esc(JSON.stringify(c.phone))})">${t9n('حذف')}</button></td>`;
     tb.appendChild(tr);
   }
   if (!contacts.length) tb.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">' + t9n('لا توجد جهات اتصال بعد') + '</td></tr>';
@@ -2289,17 +2321,18 @@ async function loadBot() {
     const tr = document.createElement('tr');
     const opts = r.options ? (typeof r.options === 'string' ? JSON.parse(r.options) : r.options) : null;
     const typeLabel = r.type === 'menu' ? t9n('📋 قائمة') : r.type === 'handoff' ? t9n('📞 تحويل') : t9n('💬 رد');
-    tr.innerHTML = `<td>${typeLabel}</td><td>${r.keyword}</td><td>${r.response}${opts ? '<br><span style="color:var(--muted);font-size:12px">' + opts.map((o) => o.key + ') ' + o.label).join(' — ') + '</span>' : ''}</td><td style="font-size:12px">${r.dept_label ? esc(r.dept_label) : t9n('كل الأقسام')}</td><td><button class="btn danger" style="padding:4px 12px;font-size:12px" onclick="delRule(${r.id})">${t9n('حذف')}</button></td>`;
+    tr.innerHTML = `<td>${typeLabel}</td><td>${esc(r.keyword)}</td><td>${esc(r.response)}${opts ? '<br><span style="color:var(--muted);font-size:12px">' + opts.map((o) => esc(o.key) + ') ' + esc(o.label)).join(' — ') + '</span>' : ''}</td><td style="font-size:12px">${r.dept_label ? esc(r.dept_label) : t9n('القسم الافتراضي فقط')}</td><td><button class="btn danger" style="padding:4px 12px;font-size:12px" onclick="delRule(${r.id})">${t9n('حذف')}</button></td>`;
     tb.appendChild(tr);
   }
   if (!rules.length) tb.innerHTML = '<tr><td colspan="5" style="color:var(--muted)">' + t9n('لا توجد قواعد بعد') + '</td></tr>';
   if (!$('ruleDept').dataset.filled) {
     $('ruleDept').dataset.filled = '1';
     loadPhoneNumbers().then(() => {
-      $('ruleDept').innerHTML = '<option value="">' + t9n('كل الأقسام') + '</option>' + phoneNumbers.map((p) => `<option value="${p.phone_number_id}">${esc(p.label || p.display_number || p.phone_number_id)}</option>`).join('');
+      $('ruleDept').innerHTML = '<option value="">' + (me?.role==='admin'?t9n('القسم الافتراضي فقط'):t9n('قسم الموظف')) + '</option>' + phoneNumbers.map((p) => `<option value="${esc(p.phone_number_id)}">${esc(p.label || p.display_number || p.phone_number_id)}</option>`).join('');
     });
   }
   loadAfterHours();
+  loadDepartmentAccess();
 }
 
 $('ruleType').onchange = (e) => {
@@ -2361,7 +2394,7 @@ async function loadReports() {
   if (!r.perDay.length) tb.innerHTML = '<tr><td colspan="3" style="color:var(--muted)">' + t9n('لا رسائل بعد') + '</td></tr>';
   const tp = document.querySelector('#repTop tbody');
   tp.innerHTML = '';
-  for (const c of r.topConversations) tp.innerHTML += `<tr><td dir="ltr">${c.wa_id}</td><td>${c.messages}</td></tr>`;
+  for (const c of r.topConversations) tp.innerHTML += `<tr><td dir="ltr">${esc(c.wa_id)}</td><td>${c.messages}</td></tr>`;
   if (!r.topConversations.length) tp.innerHTML = '<tr><td colspan="2" style="color:var(--muted)">—</td></tr>';
   loadWebhookCard();
 }
@@ -2384,11 +2417,12 @@ window.loadReports = loadReports;
 async function loadKeys() {
   try {
     const { keys } = await api('/api/keys');
+    const ks=$('keyScope'), prev=ks.value;ks.innerHTML='<option value="">اختر قسمًا</option>'+phoneNumbers.map(p=>`<option value="${esc(p.phone_number_id)}">${esc(p.label||p.phone_number_id)}</option>`).join('')+'<option value="__all__">كل الأقسام - للمدير فقط</option>';ks.value=prev;
     const tb = document.querySelector('#keyTable tbody');
     tb.innerHTML = '';
     for (const k of keys) {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${k.label}</td><td style="font-size:12px">${fmtTime(k.created_at)}</td><td style="font-size:12px">${k.last_used_at ? fmtTime(k.last_used_at) : t9n('لم يستخدم')}</td><td><button class="btn danger" style="padding:4px 12px;font-size:12px" onclick="delKey(${k.id})">${t9n('حذف')}</button></td>`;
+      tr.innerHTML = `<td>${esc(k.label)}<br><small>${k.phone_number_id?esc(deptLabel(k.phone_number_id)||k.phone_number_id):'كل الأقسام - للمدير فقط'}</small></td><td style="font-size:12px">${fmtTime(k.created_at)}</td><td style="font-size:12px">${k.last_used_at ? fmtTime(k.last_used_at) : t9n('لم يستخدم')}</td><td><button class="btn danger" style="padding:4px 12px;font-size:12px" onclick="delKey(${k.id})">${t9n('حذف')}</button></td>`;
       tb.appendChild(tr);
     }
     if (!keys.length) tb.innerHTML = '<tr><td colspan="4" style="color:var(--muted)">' + t9n('لا مفاتيح بعد') + '</td></tr>';
@@ -2399,7 +2433,8 @@ window.loadKeys = loadKeys;
 $('keyCreate').onclick = async () => {
   $('keyErr').style.display = 'none';
   try {
-    const r = await api('/api/keys', { body: { label: $('keyLabel').value.trim() } });
+    const scope=$('keyScope').value;if(!scope)throw new Error('اختر نطاق المفتاح');
+    const r = await api('/api/keys', { body: { label: $('keyLabel').value.trim(),phone_number_id:scope==='__all__'?null:scope,all_departments:scope==='__all__' } });
     $('keyResult').textContent = t9n('المفتاح (يظهر مرة واحدة): ') + r.key;
     $('keyLabel').value = '';
     loadKeys();
@@ -2483,5 +2518,7 @@ window.delRule = delRule;
   setInterval(() => { if (me) { loadConvos().catch(() => {}); loadMessages().catch(() => {}); loadPhoneNumbers().catch(() => {}); } }, 5000);
 })();
 </script>
+<script src="/department-access-ui.js"></script>
+<script src="/ux-shell.js" defer></script>
 </body>
  </html>

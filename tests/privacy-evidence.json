@@ -1,0 +1,1783 @@
+{
+  "assertions": 378,
+  "calls": [
+    {
+      "who": "owner",
+      "method": "POST",
+      "url": "/api/auth/login",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/auth/login",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/auth/login",
+      "status": 200
+    },
+    {
+      "who": "unassigned",
+      "method": "POST",
+      "url": "/api/auth/login",
+      "status": 200
+    },
+    {
+      "who": "invalid",
+      "method": "POST",
+      "url": "/api/auth/login",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "GET",
+      "url": "/api/conversations",
+      "status": 401
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/conversations",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/phone-numbers",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/messages",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/media/1",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "POST",
+      "url": "/api/upload",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/contacts",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "POST",
+      "url": "/api/contacts/import",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/contacts-export",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/reports/summary",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/usage",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/campaigns",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/templates",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/business-profile",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/bot",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "POST",
+      "url": "/api/bot/toggle",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/canned",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/webhook-events",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/admin/backup",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/keys",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/data-transfer?pn=dept-a",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "DELETE",
+      "url": "/api/phone-numbers/dept-b",
+      "status": 403
+    },
+    {
+      "who": "unassigned",
+      "method": "GET",
+      "url": "/api/numbers/quality",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/conversations",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/phone-numbers",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/messages",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/media/1",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "POST",
+      "url": "/api/upload",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/contacts",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "POST",
+      "url": "/api/contacts/import",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/contacts-export",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/reports/summary",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/usage",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/campaigns",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/templates",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/business-profile",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/bot",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "POST",
+      "url": "/api/bot/toggle",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/canned",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/webhook-events",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/admin/backup",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/keys",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/data-transfer?pn=dept-a",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "DELETE",
+      "url": "/api/phone-numbers/dept-b",
+      "status": 403
+    },
+    {
+      "who": "invalid",
+      "method": "GET",
+      "url": "/api/numbers/quality",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/messages?pn=dept-b",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations/966533333333/messages",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966533333333/reply",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/media/2",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations/966533333333/notes",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966533333333/notes",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/assign",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966533333333/archive",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966533333333/labels",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966533333333/bot",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966533333333/status",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/transfer",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/contacts/966533333333",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/contacts/966533333333",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/contacts/966533333333/optout",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "DELETE",
+      "url": "/api/contacts/966533333333",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/bot/rules",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "DELETE",
+      "url": "/api/bot/rules/2",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "DELETE",
+      "url": "/api/bot/rules/3",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/phone-numbers/dept-b/messages",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/phone-numbers/dept-b/label",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "DELETE",
+      "url": "/api/phone-numbers/dept-a",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/phone-numbers/dept-a/connect",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/templates",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "DELETE",
+      "url": "/api/templates/template_b",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/templates/test",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/campaigns/2",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/campaigns/2/start",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/campaigns/2/retry-failed",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "DELETE",
+      "url": "/api/campaigns/2",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/export/campaigns/2.csv",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/campaigns/3",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/campaigns/3/start",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "DELETE",
+      "url": "/api/campaigns/3",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/export/campaigns/3.csv",
+      "status": 404
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/campaigns",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/quick-send",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/business-profile?pn=dept-b",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/business-profile",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/upload?pn=dept-b",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/keys",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/keys",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "DELETE",
+      "url": "/api/keys/1",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/agents",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/agents",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/agents/stats",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/agents/3/dept",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/agents/3/toggle",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/admin/backup",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/admin/daily-summary",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/webhook-events",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/data-transfer?pn=dept-a",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/data-transfer/export?pn=dept-b",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/data-transfer/preview",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/data-transfer/commit",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/department-access/dept-a",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/department-access/dept-b",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/new-future-route",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/messages?pn=dept-a",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/conversations/966522222222/messages",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966522222222/reply",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/media/1",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/conversations/966522222222/notes",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966522222222/notes",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/assign",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966522222222/archive",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966522222222/labels",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966522222222/bot",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966522222222/status",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/transfer",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/contacts/966522222222",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/contacts/966522222222",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/contacts/966522222222/optout",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "DELETE",
+      "url": "/api/contacts/966522222222",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/bot/rules",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "DELETE",
+      "url": "/api/bot/rules/1",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "DELETE",
+      "url": "/api/bot/rules/3",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/phone-numbers/dept-a/messages",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/phone-numbers/dept-a/label",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "DELETE",
+      "url": "/api/phone-numbers/dept-b",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/phone-numbers/dept-b/connect",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/templates",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "DELETE",
+      "url": "/api/templates/template_a",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/templates/test",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/campaigns/1",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/campaigns/1/start",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/campaigns/1/retry-failed",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "DELETE",
+      "url": "/api/campaigns/1",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/export/campaigns/1.csv",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/campaigns/3",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/campaigns/3/start",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "DELETE",
+      "url": "/api/campaigns/3",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/export/campaigns/3.csv",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/campaigns",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/quick-send",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/business-profile?pn=dept-a",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/business-profile",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/upload?pn=dept-a",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/keys",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/keys",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "DELETE",
+      "url": "/api/keys/1",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/agents",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/agents",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/agents/stats",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/agents/3/dept",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/agents/3/toggle",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/admin/backup",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/admin/daily-summary",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/webhook-events",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/data-transfer?pn=dept-b",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/data-transfer/export?pn=dept-a",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/data-transfer/preview",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/data-transfer/commit",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/department-access/dept-b",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/department-access/dept-a",
+      "status": 403
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/new-future-route",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations?pn=dept-b&pn=dept-a",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations?pn%5B%5D=dept-a",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations?phone_number_id=dept-b",
+      "status": 403
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/phone-numbers",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/messages",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/contacts",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/contacts/966511111111",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/contacts-export",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/reports/summary",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/usage",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/export/messages-daily.csv",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/export/campaigns.csv",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/campaigns",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/bot",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/bot/welcome",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/bot/after-hours",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/canned",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/templates",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/business-profile",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/numbers/quality",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/notes",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/phone-numbers",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/conversations",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/messages",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/contacts",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/contacts/966511111111",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/contacts-export",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/reports/summary",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/usage",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/export/messages-daily.csv",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/export/campaigns.csv",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/campaigns",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/bot",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/bot/welcome",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/bot/after-hours",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/canned",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/templates",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/business-profile",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/numbers/quality",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/notes",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/media/1",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/media/2",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/usage",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/usage",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/archive",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/labels",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/bot",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/status",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/assign",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/notes",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/notes",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/contacts/966511111111",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/contacts/966511111111",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/contacts/import",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/contacts",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/canned",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "DELETE",
+      "url": "/api/canned/1",
+      "status": 404
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/canned",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/bot/toggle",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/bot/welcome",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/bot/after-hours",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/bot/welcome",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/phone-numbers/dept-a/messages",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/contacts/966511111111/optout",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/contacts/966511111111/optout",
+      "status": 409
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/contacts/966511111111/optout",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/quick-send",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "POST",
+      "url": "/api/upload?mime=text/plain&filename=fixture.txt",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "POST",
+      "url": "/api/conversations/966511111111/reply",
+      "status": 404
+    },
+    {
+      "who": "owner",
+      "method": "POST",
+      "url": "/api/keys",
+      "status": 400
+    },
+    {
+      "who": "owner",
+      "method": "POST",
+      "url": "/api/keys",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 403
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 400
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 400
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 400
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 400
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 400
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 400
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 400
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 400
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/api/outbound/send",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "GET",
+      "url": "/api/conversations",
+      "status": 401
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/admin/backup",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/agents",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/agents/stats",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/admin/daily-summary",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/contacts",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/reports/summary",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/campaigns",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/templates",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/webhook-events",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/keys",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/media/2",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/conversations/966511111111/messages?pn=dept-b",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/contacts",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "POST",
+      "url": "/api/department-access/dept-b",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/templates",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/templates",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/webhook",
+      "status": 403
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/webhook",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/webhook",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/webhook",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/webhook",
+      "status": 200
+    },
+    {
+      "who": "none",
+      "method": "POST",
+      "url": "/webhook",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/admin/security-status",
+      "status": 403
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/admin/security-status",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/conversations",
+      "status": 200
+    },
+    {
+      "who": "b",
+      "method": "GET",
+      "url": "/api/conversations",
+      "status": 401
+    },
+    {
+      "who": "owner",
+      "method": "POST",
+      "url": "/api/settings/meta",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/settings/meta",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/settings/meta",
+      "status": 403
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/admin/backup",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/ecommerce",
+      "status": 200
+    },
+    {
+      "who": "a",
+      "method": "GET",
+      "url": "/api/ecommerce",
+      "status": 403
+    },
+    {
+      "who": "owner",
+      "method": "DELETE",
+      "url": "/api/phone-numbers/dept-b",
+      "status": 409
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/license/status",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "GET",
+      "url": "/api/admin/backup",
+      "status": 200
+    },
+    {
+      "who": "owner",
+      "method": "POST",
+      "url": "/api/quick-send",
+      "status": 403
+    }
+  ],
+  "transport": "isolated stubs only",
+  "root": "/tmp/department-privacy-test-eXeVAO"
+}

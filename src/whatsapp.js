@@ -25,6 +25,7 @@ async function graph(pathname, { method = 'GET', body } = {}) {
   requireCreds('WHATSAPP_TOKEN');
   const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${pathname}`, {
     method,
+    signal: AbortSignal.timeout(15000),
     headers: {
       Authorization: `Bearer ${waToken()}`,
       'Content-Type': 'application/json',
@@ -43,7 +44,7 @@ async function graph(pathname, { method = 'GET', body } = {}) {
 
 // إرسال رسالة نصية (داخل نافذة الـ 24 ساعة فقط)
 export async function sendText(to, body, phoneNumberId = null, quotedWaId = null) {
-  requireCreds('pnId()', 'WHATSAPP_TOKEN');
+  requireCreds('PHONE_NUMBER_ID', 'WHATSAPP_TOKEN');
   const data = await graph(`${phoneNumberId || pnId()}/messages`, {
     method: 'POST',
     body: {
@@ -60,7 +61,7 @@ export async function sendText(to, body, phoneNumberId = null, quotedWaId = null
 
 // إرسال قالب معتمد (للحملات وأول رسالة خارج النافذة)
 export async function sendTemplate(to, templateName, languageCode = 'ar', phoneNumberId = null) {
-  requireCreds('pnId()', 'WHATSAPP_TOKEN');
+  requireCreds('PHONE_NUMBER_ID', 'WHATSAPP_TOKEN');
   const data = await graph(`${phoneNumberId || pnId()}/messages`, {
     method: 'POST',
     body: {
@@ -81,13 +82,13 @@ export async function getNumberQuality(phoneNumberId = null) {
 }
 
 export async function getBusinessProfile(phoneNumberId = null) {
-  requireCreds('pnId()', 'WHATSAPP_TOKEN');
+  requireCreds('PHONE_NUMBER_ID', 'WHATSAPP_TOKEN');
   const data = await graph(`${phoneNumberId || pnId()}/whatsapp_business_profile?fields=about,address,description,email,profile_picture_url,websites,vertical`);
   return data?.data?.[0] ?? null;
 }
 
 export async function updateBusinessProfile(fields, phoneNumberId = null) {
-  requireCreds('pnId()', 'WHATSAPP_TOKEN');
+  requireCreds('PHONE_NUMBER_ID', 'WHATSAPP_TOKEN');
   return graph(`${phoneNumberId || pnId()}/whatsapp_business_profile`, {
     method: 'POST',
     body: { messaging_product: 'whatsapp', ...fields },
@@ -166,7 +167,7 @@ export async function downloadMedia(url) {
 
 // إرسال ميديا برابط عام (داخل نافذة الـ 24 ساعة): image/document/audio/video
 export async function sendMedia(to, type, link, caption = null, phoneNumberId = null, quotedWaId = null) {
-  requireCreds('pnId()', 'WHATSAPP_TOKEN');
+  requireCreds('PHONE_NUMBER_ID', 'WHATSAPP_TOKEN');
   const media = { link };
   if (caption && (type === 'image' || type === 'video' || type === 'document')) media.caption = caption;
   const data = await graph(`${phoneNumberId || pnId()}/messages`, {
@@ -179,7 +180,7 @@ export async function sendMedia(to, type, link, caption = null, phoneNumberId = 
 // إرسال قالب مع هيدر ميديا اختياري (رابط صورة/مستند)
 // رسالة تفاعلية: أزرار (حتى 3) أو قائمة خيارات (حتى 10)
 export async function sendInteractive(to, interactive, phoneNumberId = null) {
-  requireCreds('pnId()', 'WHATSAPP_TOKEN');
+  requireCreds('PHONE_NUMBER_ID', 'WHATSAPP_TOKEN');
   const data = await graph(`${phoneNumberId || pnId()}/messages`, {
     method: 'POST',
     body: { messaging_product: 'whatsapp', to, type: 'interactive', interactive },
@@ -189,7 +190,7 @@ export async function sendInteractive(to, interactive, phoneNumberId = null) {
 
 // رفع ملف ميديا من الجهاز إلى ميتا واسترجاع media id (بديل الرابط العام)
 export async function uploadMedia(buf, mimeType, filename, phoneNumberId = null) {
-  requireCreds('pnId()', 'WHATSAPP_TOKEN');
+  requireCreds('PHONE_NUMBER_ID', 'WHATSAPP_TOKEN');
   const form = new FormData();
   form.append('messaging_product', 'whatsapp');
   form.append('type', mimeType);
@@ -210,7 +211,7 @@ export async function uploadMedia(buf, mimeType, filename, phoneNumberId = null)
 
 // إرسال ميديا مرفوعة مسبقًا بـ media id
 export async function sendMediaId(to, type, id, caption = null, phoneNumberId = null, quotedWaId = null) {
-  requireCreds('pnId()', 'WHATSAPP_TOKEN');
+  requireCreds('PHONE_NUMBER_ID', 'WHATSAPP_TOKEN');
   const media = { id };
   if (caption && (type === 'image' || type === 'video' || type === 'document')) media.caption = caption;
   const data = await graph(`${phoneNumberId || pnId()}/messages`, {
@@ -221,7 +222,7 @@ export async function sendMediaId(to, type, id, caption = null, phoneNumberId = 
 }
 
 export async function sendTemplateEx(to, templateName, languageCode = 'ar', header = null, bodyParams = [], phoneNumberId = null) {
-  requireCreds('pnId()', 'WHATSAPP_TOKEN');
+  requireCreds('PHONE_NUMBER_ID', 'WHATSAPP_TOKEN');
   const components = [];
   if (header?.link && header?.type) {
     const param = { type: header.type };
@@ -238,4 +239,23 @@ export async function sendTemplateEx(to, templateName, languageCode = 'ar', head
     body: { messaging_product: 'whatsapp', to, type: 'template', template },
   });
   return data;
+}
+
+// Explicit owner-triggered read-only Meta asset verification. No registration or message is sent.
+export async function inspectConfiguredNumber(){
+  requireCreds('PHONE_NUMBER_ID','WABA_ID','WHATSAPP_TOKEN');
+  const id=pnId(),waba=wabaId();
+  if(!/^\d{8,25}$/.test(id)||!/^\d{8,25}$/.test(waba))throw new Error('معرّف الرقم أو حساب واتساب غير صالح');
+  let after='',found;const seen=new Set();
+  for(let i=0;i<100;i++){
+    const page=await graph(`${waba}/phone_numbers?fields=id,display_phone_number&limit=100${after?'&after='+encodeURIComponent(after):''}`);
+    if(!Array.isArray(page.data))throw new Error('تعذر التحقق من أرقام الحساب');
+    found=page.data.find(n=>String(n.id)===id);if(found||!page.paging?.next)break;
+    after=page.paging?.cursors?.after;if(!after||seen.has(after))throw new Error('تعذر إكمال التحقق');seen.add(after);
+  }
+  if(!found?.display_phone_number)throw new Error('الرقم غير موجود في حساب واتساب المهيأ');
+  const detail=await graph(`${id}?fields=id,display_phone_number,status,platform_type`);
+  const normalize=x=>String(x||'').replace(/\D/g,'');
+  if(String(detail.id)!==id||normalize(detail.display_phone_number)!==normalize(found.display_phone_number)||detail.status!=='CONNECTED'||detail.platform_type!=='CLOUD_API')throw new Error('تعذر تأكيد رقم Cloud API متصل ومطابق');
+  return {id,display_number:detail.display_phone_number};
 }

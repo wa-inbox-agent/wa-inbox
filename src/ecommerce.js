@@ -1,3 +1,7 @@
+import {ProviderProtocol} from './provider-protocol.js';
+import {SyntheticOnboarding} from './ecommerce-onboarding.js';
+import {ProviderLifecycle,lifecycleEvents} from './provider-lifecycle.js';
+import {projectOrder,orderStatus} from './ecommerce-state.js';
 // Ecommerce preview-only: no WhatsApp or other outbound transport is imported.
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID,createHash} from 'node:crypto';
@@ -24,23 +28,63 @@ CREATE TABLE IF NOT EXISTS ecom_records (
 CREATE TABLE IF NOT EXISTS ecom_workflows (
  tenant_id TEXT NOT NULL,connection_id TEXT NOT NULL,workflow TEXT NOT NULL,body TEXT NOT NULL,
  PRIMARY KEY(tenant_id,connection_id,workflow),FOREIGN KEY(tenant_id,connection_id) REFERENCES ecom_connections(tenant_id,id));`);
+db.exec(`CREATE TABLE IF NOT EXISTS ecom_order_state(tenant_id TEXT NOT NULL,connection_id TEXT NOT NULL,source_ref TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(tenant_id,connection_id,source_ref));`);
+const lifecycle=new ProviderLifecycle(db);
 const providers=new Set(['salla','zid','shopify']);
-const allowedTopics={salla:['abandoned.cart','abandoned.cart.updated','abandoned.cart.status.changed','order.created','order.status.updated','order.payment.updated'],zid:['abandoned_cart.created','abandoned_cart.completed','order.create','order.status.update','order.payment_status.update'],shopify:['carts/create','carts/update','checkouts/create','checkouts/update','orders/create','orders/paid','orders/fulfilled']};
+const allowedTopics={salla:['abandoned.cart','abandoned.cart.updated','abandoned.cart.status.changed','abandoned.cart.purchased','order.created','order.status.updated','order.payment.updated','order.refunded','order.cancelled','app.uninstalled'],zid:['abandoned_cart.created','abandoned_cart.completed','order.create','order.status.update','order.payment_status.update'],shopify:['carts/create','carts/update','checkouts/create','checkouts/update','orders/create','orders/paid','orders/fulfilled','app/uninstalled']};
 const defaults={cart:'مرحبًا {{name}}، سلتك ما زالت بانتظارك. يمكنك إكمال طلبك من هنا: {{url}}',paid:'شكرًا {{name}}، تم تأكيد دفع طلبك رقم {{reference}}.',fulfilled:'مرحبًا {{name}}، تم تجهيز طلبك رقم {{reference}}. شكرًا لتسوقك معنا.'};
 const clip=(v,n=200)=>String(v??'').slice(0,n);
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const safePhone=v=>{const s=String(v??'').trim();return /^\+?[1-9][0-9 ()-]{7,23}$/.test(s)?s:null;};
 const safeUrl=v=>{try{const u=new URL(String(v));return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}};
 function bindings(){try{const b=JSON.parse(process.env.ECOM_WEBHOOK_BINDINGS||'{}');return b&&typeof b==='object'&&!Array.isArray(b)?b:{};}catch{return {};}}
-function bound(c){const b=bindings()[c.id];if(!b||b.store_ref!==c.store_ref||b.provider!==c.provider)return null;return c.provider==='zid'?(b.username&&b.password?b:null):(b.secret?b:null);}
+function bound(c,{uninstall=false}={}){if(!uninstall&&lifecycle.row(c.tenant_id,c.id)?.state==='revoked')return null;const b=bindings()[c.id];if(!b||b.store_ref!==c.store_ref||b.provider!==c.provider)return null;return c.provider==='zid'?(b.username&&b.password?b:null):(b.secret?b:null);}
 function connection(tenant,id){return db.prepare('SELECT * FROM ecom_connections WHERE tenant_id=? AND id=?').get(tenant,id);}
 function list(tenant){return db.prepare('SELECT * FROM ecom_connections WHERE tenant_id=? ORDER BY created_at').all(tenant);}
 function normalize(c,topic,p){
- const d=c.provider==='salla'?p.data:p;
+ let d=c.provider==='salla'?p.data:p;
  if(!d||typeof d!=='object')return null;
- // Zid's complete merchant fixture is not yet verified. Keep authenticated ledger entries only.
- if(c.provider==='zid')return null;
+ // Exact fields recovered from official public Zid schema definitions on
+ // 2026-11-23. Numeric order store_id/UUID cart store_id binding and source
+ // chronology remain unverified; this does not establish merchant acceptance.
+ if(c.provider==='zid'){
+  if(topic.startsWith('abandoned_cart')){
+   const cart=p.abandoned_cart;
+   if(!cart||typeof cart!=='object'||Array.isArray(cart))return null;
+   const sourceRef=cart.id;
+   if(typeof sourceRef!=='string'||!sourceRef.trim())return null;
+   // The cart schema has no standalone currency field; cart_total_string carries it.
+   const money=/^[0-9.,]+\s*([A-Z]{3})$/.exec(String(cart.cart_total_string??''));
+   return {source_ref:String(sourceRef).slice(0,150),record_type:'cart',name:clip(cart.customer_name),phone:safePhone(cart.customer_mobile),amount:clip(cart.cart_total,30),currency:money?money[1]:null,recovery_url:safeUrl(cart.url),status:topic==='abandoned_cart.completed'?'converted':'abandoned'};
+  }
+  const sourceRef=d.id??d.code;
+  if(!['string','number'].includes(typeof sourceRef)||!String(sourceRef).trim())return null;
+  let status='created';
+  if(topic==='order.payment_status.update')status=d.payment_status==='paid'&&d.payment_status_change?.new!=='unpaid'?'paid':'payment-review';
+  if(topic==='order.status.update'&&d.order_status?.code==='delivered')status='fulfilled';
+  if(topic==='order.status.update'&&d.order_status?.code==='cancelled')status='cancelled';
+  // order.create carrying payment_status 'paid' is recorded paid; unpaid/pending stays created.
+  if(topic==='order.create'&&d.payment_status==='paid')status='paid';
+  return {source_ref:String(sourceRef).slice(0,150),record_type:'order',name:clip(d.customer?.name),phone:safePhone(d.customer?.mobile),amount:clip(d.order_total,30),currency:clip(d.currency_code,8),recovery_url:null,status};
+ }
  const salla=c.provider==='salla';
+ if(salla){
+  if(topic==='order.status.updated')d=d.order;
+  if(!d||typeof d!=='object'||Array.isArray(d))return null;
+  const cart=topic.startsWith('abandoned.cart');
+  if(!cart&&!['order.created','order.status.updated','order.payment.updated','order.refunded','order.cancelled'].includes(topic))return null;
+  if(!['number','string'].includes(typeof d.id)||!String(d.id).trim())return null;
+  let status=cart?(topic==='abandoned.cart.purchased'||(topic==='abandoned.cart.status.changed'&&d.status==='purchased')?'converted':topic==='abandoned.cart'?'abandoned':'observed'):'created';
+  // No paid inference from method, fulfillment or is_pending_payment=false.
+  // Refund/payment updates require review until authoritative reconciliation.
+  if(['order.payment.updated','order.refunded'].includes(topic))status='payment-review';
+  if(topic==='order.cancelled')status='cancelled';
+  const customer=d.customer||{};let mobile=String(customer.mobile??'').trim();
+  const code=String(customer.mobile_code??'').trim();
+  if(!mobile.startsWith('+')&&/^\+\d{1,4}$/.test(code)&&/^\d{7,12}$/.test(mobile))mobile=code+mobile;
+  const total=cart?d.total:d.amounts?.total;
+  return {source_ref:clip(d.id),record_type:cart?'cart':'order',name:clip(customer.name??[customer.first_name,customer.last_name].filter(Boolean).join(' ')),phone:safePhone(mobile),amount:clip(total?.amount,30),currency:clip(total?.currency??d.currency,8),recovery_url:cart?safeUrl(d.checkout_url):null,status};
+ }
  const isCart=topic.includes('cart')||topic.includes('checkout');
  const sourceRef=d.id??d.token;
  if(!['string','number'].includes(typeof sourceRef)||!String(sourceRef).trim())return null;
@@ -54,18 +98,35 @@ function normalize(c,topic,p){
 }
 function saveRecord(tenant,c,r,synthetic=false){
  if(!r)return;
+ if(r.record_type==='order'){
+  const saved=db.prepare('SELECT payload FROM ecom_order_state WHERE tenant_id=? AND connection_id=? AND source_ref=?').get(tenant,c.id,r.source_ref);
+  let prior=saved?JSON.parse(saved.payload):{};
+  if(!saved){const legacy=db.prepare("SELECT status FROM ecom_records WHERE tenant_id=? AND connection_id=? AND source_ref=? AND record_type='order'").get(tenant,c.id,r.source_ref);if(legacy)prior=projectOrder({},legacy.status);}
+  const projected=projectOrder(prior,r.status);
+  db.prepare('INSERT INTO ecom_order_state VALUES(?,?,?,?) ON CONFLICT(tenant_id,connection_id,source_ref) DO UPDATE SET payload=excluded.payload').run(tenant,c.id,r.source_ref,JSON.stringify(projected));
+  r={...r,status:orderStatus(projected)};
+ }
  const old=db.prepare('SELECT * FROM ecom_records WHERE tenant_id=? AND connection_id=? AND source_ref=? AND record_type=?').get(tenant,c.id,r.source_ref,r.record_type);
  // Conversion is terminal. Sparse status notifications must not erase customer fields.
- const status=old?.status==='converted'?'converted':old?.status==='fulfilled'?'fulfilled':old?.status==='paid'&&r.status==='created'?'paid':r.status;
+ const status=r.record_type==='order'?r.status:old?.status==='converted'?'converted':r.status;
  if(old){db.prepare(`UPDATE ecom_records SET link_ref=COALESCE(?,link_ref),name=COALESCE(NULLIF(?,''),name),phone=COALESCE(?,phone),amount=COALESCE(NULLIF(?,''),amount),currency=COALESCE(NULLIF(?,''),currency),recovery_url=COALESCE(?,recovery_url),status=?,updated_at=? WHERE tenant_id=? AND id=?`).run(r.link_ref??null,r.name,r.phone,r.amount,r.currency,r.recovery_url,status,Date.now(),tenant,old.id);}
  else{db.prepare(`INSERT INTO ecom_records(id,tenant_id,connection_id,source_ref,record_type,name,phone,amount,currency,recovery_url,status,synthetic,updated_at,link_ref) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),tenant,c.id,r.source_ref,r.record_type,r.name,r.phone,r.amount,r.currency,r.recovery_url,status,synthetic?1:0,Date.now(),r.link_ref??null);}
 }
-export function createEcommerce({tenantId,requireAdmin,app,express,isGlobalOptedOut=()=>false}){
+export function createEcommerce({tenantId,requireAdmin,app,express,isGlobalOptedOut=()=>false,onboardingTransport,protocolOptions,protocolSession}){
+ const protocol=protocolOptions?new ProviderProtocol(db,protocolOptions):null;
+ if(protocol&&typeof protocolSession!=='function')throw Error('protocol_session_resolver_required');
+ const onboarding=new SyntheticOnboarding(db,{transport:onboardingTransport,protocolOptions,protocolSession});
+ if(protocol)app.post('/hooks/ecommerce-authorization/:connectionId',express.raw({type:'application/json',limit:'100kb'}),async(req,res)=>{
+  const c=connection(tenantId(),req.params.connectionId);if(!c||c.provider!=='salla')return res.sendStatus(404);
+  try{return res.json(await protocol.sallaEvent(c,req.body,req.headers));}catch{return res.status(400).json({error:'authorization_event_rejected'});}
+ });
  // Mount before express.json and before session middleware. Authentication precedes JSON parsing.
  app.post('/hooks/ecommerce/:connectionId/:topic',express.raw({type:'application/json',limit:'1mb'}),(req,res)=>{
   const tenant=tenantId();const c=connection(tenant,req.params.connectionId);
   if(!c)return res.sendStatus(404);
-  const config=bound(c),topic=req.params.topic;
+  const topic=req.params.topic;
+  // Only authenticated uninstall retries may consult the disabled binding.
+  const config=bound(c,{uninstall:topic===lifecycleEvents[c.provider]?.uninstall});
   if(!config)return res.status(503).json({error:'connector_not_configured'});
   if(!allowedTopics[c.provider].includes(topic))return res.status(400).json({error:'unsupported_topic'});
   if(!verifyWebhook({provider:c.provider,rawBody:req.body,headers:req.headers,credentials:config}))return res.sendStatus(401);
@@ -73,7 +134,11 @@ export function createEcommerce({tenantId,requireAdmin,app,express,isGlobalOpted
   let p;try{p=JSON.parse(req.body.toString('utf8'));}catch{return res.sendStatus(400);}
   if(!p||typeof p!=='object'||Array.isArray(p))return res.sendStatus(400);
   if(c.provider==='salla'&&(String(p.merchant)!==c.store_ref||p.event!==topic))return res.sendStatus(403);
-  const payloadHash=hash(req.body),eventKey=clip(req.get('X-Shopify-Webhook-Id')||payloadHash,150);
+  if(topic===lifecycleEvents[c.provider]?.uninstall){
+   lifecycle.revokeBound({tenant,connection:c.id,provider:c.provider,store:c.store_ref});
+   return res.json({ok:true,installation_inactive:true,external_effects:false});
+  }
+  const payloadHash=hash(req.body),eventKey=clip(req.get('X-Shopify-Webhook-Id')||payloadHash+':'+topic,150);
   db.exec('BEGIN');
   try{
    const result=db.prepare(`INSERT OR IGNORE INTO ecom_events(id,tenant_id,connection_id,event_key,payload_hash,topic,kind,verification,created_at) VALUES(?,?,?,?,?,?,?,?,?)`).run(randomUUID(),tenant,c.id,eventKey,payloadHash,topic,classifyEvent(c.provider,topic), 'verified',Date.now());
@@ -89,13 +154,41 @@ export function createEcommerce({tenantId,requireAdmin,app,express,isGlobalOpted
   }catch{db.exec('ROLLBACK');res.sendStatus(500);}
  });
  return function mountApi(){
+  if(protocol){
+   app.post('/api/ecommerce/connections/:id/authorize',requireAdmin,(req,res)=>{
+    const c=connection(tenantId(),req.params.id);if(!c)return res.sendStatus(404);
+    try{return res.json(protocol.begin(c,protocolSession(req)));}catch{return res.status(400).json({error:'authorization_start_rejected'});}
+   });
+   app.post('/api/ecommerce/connections/:id/protocol-action',requireAdmin,async(req,res)=>{
+    const c=connection(tenantId(),req.params.id);if(!c)return res.sendStatus(404);
+    const body=req.body;if(!body||Object.keys(body).some(k=>!['action','orderId'].includes(k)))return res.sendStatus(400);
+    try{let result;
+     if(body.action==='refresh')result=await protocol.refresh(c);
+     else if(body.action==='recover-shopify')result=await protocol.recoverShopifyRefresh(c);
+     else if(body.action==='reinstall')result=protocol.prepareReinstall(c,protocolSession(req));
+     else if(body.action==='reconcile')result=await protocol.reconcileSalla(c,body.orderId);
+     else return res.sendStatus(400);
+     return res.json(result);
+    }catch{return res.status(409).json({error:'provider_action_blocked'});}
+   });
+   app.get('/api/ecommerce/connections/:id/callback',requireAdmin,async(req,res)=>{
+    const c=connection(tenantId(),req.params.id);if(!c)return res.sendStatus(404);
+    res.set('Cache-Control','no-store');res.set('Referrer-Policy','no-referrer');
+    try{return res.json(await protocol.callback(c,protocolSession(req),req.query));}catch{return res.status(400).json({error:'authorization_callback_rejected'});}
+   });
+  }
   app.get('/api/ecommerce',requireAdmin,(req,res)=>{
    const tenant=tenantId();
-   const connections=list(tenant).map(c=>({...c,configured:!!bound(c),merchant_tested:false,topics:allowedTopics[c.provider],webhook_path:`/hooks/ecommerce/${c.id}/`,verified_events:db.prepare("SELECT count(*) AS n FROM ecom_events WHERE tenant_id=? AND connection_id=? AND verification='verified'").get(tenant,c.id).n}));
+   const connections=list(tenant).map(c=>({...c,protocol:protocol?protocol.status(c):null,onboarding:onboarding.status(tenant,c.id),configured:!!bound(c),merchant_tested:false,topics:allowedTopics[c.provider],webhook_path:`/hooks/ecommerce/${c.id}/`,verified_events:db.prepare("SELECT count(*) AS n FROM ecom_events WHERE tenant_id=? AND connection_id=? AND verification='verified'").get(tenant,c.id).n}));
    const records=db.prepare('SELECT * FROM ecom_records WHERE tenant_id=? ORDER BY updated_at DESC LIMIT 300').all(tenant);
    const events=db.prepare('SELECT id,connection_id,topic,kind,verification,created_at FROM ecom_events WHERE tenant_id=? ORDER BY created_at DESC LIMIT 40').all(tenant);
    const workflows=db.prepare('SELECT connection_id,workflow,body FROM ecom_workflows WHERE tenant_id=?').all(tenant);
    res.json({preview_only:true,connections,records,events,workflows,defaults});
+  });
+  app.post('/api/ecommerce/connections/:id/onboarding',requireAdmin,async(req,res)=>{
+   const tenant=tenantId(),c=connection(tenant,req.params.id);if(!c)return res.sendStatus(404);
+   if(!req.body||Object.keys(req.body).some(k=>k!=='action')||!['simulate','disconnect'].includes(req.body.action))return res.sendStatus(400);
+   try{const state=req.body.action==='disconnect'?onboarding.disconnected(tenant,c.id):await onboarding.start(c);return res.json({ok:true,onboarding:state,external_effects:false});}catch(e){return res.status(409).json({error:e.message});}
   });
   app.post('/api/ecommerce/connections',requireAdmin,(req,res)=>{
    const {provider}=req.body??{},label=clip(req.body?.label,80).trim(),storeRef=clip(req.body?.store_ref,150).trim().toLowerCase();
@@ -108,7 +201,8 @@ export function createEcommerce({tenantId,requireAdmin,app,express,isGlobalOpted
   app.delete('/api/ecommerce/connections/:id',requireAdmin,(req,res)=>{
    const tenant=tenantId();if(!connection(tenant,req.params.id))return res.sendStatus(404);
    db.exec('BEGIN');try{
-    for(const table of ['ecom_workflows','ecom_events','ecom_records'])db.prepare(`DELETE FROM ${table} WHERE tenant_id=? AND connection_id=?`).run(tenant,req.params.id);
+    for(const table of ['ecom_workflows','ecom_events','ecom_records','ecom_order_state'])db.prepare(`DELETE FROM ${table} WHERE tenant_id=? AND connection_id=?`).run(tenant,req.params.id);
+    db.prepare('DELETE FROM ecom_onboarding WHERE tenant=? AND connection=?').run(tenant,req.params.id);
     db.prepare('DELETE FROM ecom_connections WHERE tenant_id=? AND id=?').run(tenant,req.params.id);
     db.exec('COMMIT');res.json({ok:true,local_only:true});
    }catch{db.exec('ROLLBACK');res.sendStatus(500);}
@@ -140,6 +234,7 @@ export function createEcommerce({tenantId,requireAdmin,app,express,isGlobalOpted
    const values={name:r.name||'عميلنا',url:r.recovery_url||'[رابط استعادة غير متاح]',reference:r.source_ref};
    const text=body.replace(/\{\{(name|url|reference)\}\}/g,(_,k)=>values[k]);
    const blocks=['المعاينة فقط: الإرسال الآلي غير موجود في هذا القسم'];
+   if(lifecycle.row(tenant,r.connection_id)?.state==='revoked')blocks.push('تم إلغاء تثبيت الربط: المتابعة متوقفة');
    if(r.synthetic)blocks.push('سجل تجريبي وليس عميلًا حقيقيًا');
    if(r.opted_out||(r.phone&&isGlobalOptedOut(r.phone)))blocks.push('العميل ألغى الاشتراك');
    if(!r.consent)blocks.push('موافقة واتساب غير موثقة');

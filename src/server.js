@@ -1,3 +1,5 @@
+import {metaWebhookGuard,webhookSecurityStatus} from './webhook-security.js';
+import {createDepartmentPrivacy} from './department-privacy.js';
 import {createEcommerce} from './ecommerce.js';
 import express from 'express';
 import path from 'node:path';
@@ -8,7 +10,7 @@ import {
   updateStatus,
   listConversations,
   listMessages,
-  getBotSettings,
+  getBotSettings, departmentBotEnabled, departmentSetting, db,
   setBotEnabled,
   listBotRules,
   addBotRule,
@@ -80,15 +82,16 @@ import {
   markRetryScheduled,
   markRetrySucceeded,
   fullBackup,
-} from './db.js';
-import { sendText, sendTemplate, sendTemplateEx, sendMedia, sendMediaId, sendInteractive, uploadMedia, getMediaUrl, downloadMedia, listTemplates, createTemplate, deleteTemplate, getBusinessProfile, updateBusinessProfile, getNumberQuality } from './whatsapp.js';
+addPendingPhoneNumber, connectPhoneNumber, deleteCampaign, getPhoneNumberGreeting, isConnectedPn, setPhoneNumberGreetings,} from './db.js';
+import { sendText, sendTemplate, sendTemplateEx, sendMedia, sendMediaId, sendInteractive, uploadMedia, getMediaUrl, downloadMedia, listTemplates, createTemplate, deleteTemplate, getBusinessProfile, updateBusinessProfile, getNumberQuality, inspectConfiguredNumber } from './whatsapp.js';
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { scryptSync, randomBytes, createHash, createHmac, timingSafeEqual, verify as cryptoVerify } from 'node:crypto';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const mountEcommerceApi = createEcommerce({app,express,tenantId:()=>getSetting('instance_id'),isGlobalOptedOut:p=>isOptedOut(String(p).replace(/\D/g,'')),requireAdmin});
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({limit:'2mb',inflate:false,verify:(req,res,raw)=>{if(req.path==='/webhook')req.rawBody=Buffer.from(raw);}}));
+app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');res.vary('Cookie');res.vary('X-API-Key');next();});
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
@@ -118,7 +121,12 @@ const wrap = (fn) => async (req, res) => {
 
 // ---------- المصادقة وتعدد الموظفين ----------
 
-const AUTH_SECRET = process.env.AUTH_SECRET || randomBytes(32).toString('hex');
+// Session secret: explicit env, else a random secret stored once in the database so sessions survive restarts (the database is restored from backup).
+const AUTH_SECRET = process.env.AUTH_SECRET || (() => {
+  let v = getSetting('auth_secret');
+  if (!v || String(v).length < 32) { v = randomBytes(32).toString('hex'); setSetting('auth_secret', v); }
+  return String(v);
+})();
 
 // ---------- ترخيص النسخة المدفوعة ----------
 
@@ -216,7 +224,7 @@ const PUBLIC_API = new Set(['/auth/login', '/setup', '/setup/status', '/public/b
 app.use('/api', (req, res, next) => {
   if (OPEN_ALWAYS.has(req.path)) return next();
   if (!licenseActivated()) return res.status(403).json({ error: 'المنصة غير مفعّلة بعد. أدخل كود التفعيل أولًا.', license_required: true });
-  if (PUBLIC_API.has(req.path) || req.path.startsWith('/outbound')) return next();
+  if (PUBLIC_API.has(req.path) || req.path === '/outbound/send') return next();
   const agent = readSession(req);
   if (!agent) return res.status(401).json({ error: 'مطلوب تسجيل الدخول' });
   req.agent = agent;
@@ -228,6 +236,19 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+function deptScope(req) {
+  return req.agent?.role === 'admin' ? null : (req.agent?.phone_number_id || null);
+}
+
+function pnDisconnected(res, pn) {
+  if (pn && !isConnectedPn(pn)) {
+    res.status(400).json({ error: 'هذا القسم غير متصل بواتساب بعد — لا يمكن الإرسال منه' });
+    return true;
+  }
+  return false;
+}
+
+createDepartmentPrivacy({app});
 mountEcommerceApi();
 
 // قفل مؤقت بعد محاولات دخول فاشلة متكررة
@@ -326,7 +347,8 @@ app.get('/api/guide', (req, res) => {
     (getSetting('wa_waba_id') || process.env.WABA_ID) &&
     (getSetting('wa_token') || process.env.WHATSAPP_TOKEN)
   );
-  res.json({ progress, meta_ready: metaReady });
+  const expected=set(process.env.PHONE_NUMBER_ID)?process.env.PHONE_NUMBER_ID:storeVal('wa_phone_number_id');
+  res.json({progress,meta_ready:metaReady&&webhookSecurityStatus().ingress_ready&&listPhoneNumbers().some(p=>p.phone_number_id===expected&&p.connected)});
 });
 
 app.post('/api/guide', requireAdmin, (req, res) => {
@@ -350,18 +372,21 @@ app.get('/api/settings/meta', requireAdmin, (req, res) => {
     phone_number_id: getSetting('wa_phone_number_id') || '',
     waba_id: getSetting('wa_waba_id') || '',
     wa_token_masked: mask(getSetting('wa_token')),
+    wa_app_secret_configured:webhookSecurityStatus().app_secret_configured,
     wa_verify_token: getSetting('wa_verify_token') || '',
   });
 });
 
 app.post('/api/settings/meta', requireAdmin, (req, res) => {
-  const { brand_name, phone_number_id, waba_id, wa_token, wa_verify_token } = req.body ?? {};
+  const { brand_name, phone_number_id, waba_id, wa_token, wa_verify_token, wa_app_secret } = req.body ?? {};
   if (brand_name !== undefined) setSetting('brand_name', String(brand_name).trim().slice(0, 60));
   if (phone_number_id !== undefined) setSetting('wa_phone_number_id', String(phone_number_id).trim());
   if (waba_id !== undefined) setSetting('wa_waba_id', String(waba_id).trim());
   if (wa_token !== undefined && String(wa_token).trim()) setSetting('wa_token', String(wa_token).trim());
   if (wa_verify_token !== undefined) setSetting('wa_verify_token', String(wa_verify_token).trim());
-  res.json({ ok: true });
+
+  if (typeof wa_app_secret==='string' && wa_app_secret.trim()) setSetting('wa_app_secret',wa_app_secret.trim());
+  res.json({ok:true});
 });
 
 app.post('/api/auth/logout', (req, res) => {
@@ -418,15 +443,15 @@ if (agentsCount() === 0 && process.env.ADMIN_USER && process.env.ADMIN_PASSWORD)
 }
 
 // هل نحن الآن خارج ساعات العمل؟ (بتوقيت الرياض)
-function isAfterHours() {
-  if (getSetting('after_hours_enabled') !== '1') return false;
+function isAfterHours(phoneNumberId = null) {
+  if (departmentSetting(phoneNumberId, 'after_hours_enabled') !== '1') return false;
   const nowRiyadh = new Date(Date.now() + 3 * 3600 * 1000); // UTC+3
   const day = nowRiyadh.getUTCDay();
-  const days = String(getSetting('work_days')).split(',').map((d) => Number(d.trim()));
+  const days = String(departmentSetting(phoneNumberId, 'work_days')).split(',').map((d) => Number(d.trim()));
   if (!days.includes(day)) return true;
   const hm = nowRiyadh.getUTCHours() * 60 + nowRiyadh.getUTCMinutes();
-  const [sh, sm] = String(getSetting('work_start')).split(':').map(Number);
-  const [eh, em] = String(getSetting('work_end')).split(':').map(Number);
+  const [sh, sm] = String(departmentSetting(phoneNumberId, 'work_start')).split(':').map(Number);
+  const [eh, em] = String(departmentSetting(phoneNumberId, 'work_end')).split(':').map(Number);
   return hm < sh * 60 + sm || hm >= eh * 60 + em;
 }
 
@@ -485,15 +510,15 @@ async function maybeBotReply(msg, phoneNumberId = null) {
     } catch {}
     return;
   }
-  if (!getBotSettings().enabled) return;
+  if (!departmentBotEnabled(phoneNumberId)) return;
   if (!getConversationBot(msg.from, phoneNumberId)) return;
   const text = msg.text?.body ?? msg.interactive?.button_reply?.title ?? msg.interactive?.list_reply?.title ?? '';
   const selId = msg.interactive?.button_reply?.id ?? msg.interactive?.list_reply?.id ?? null;
 
   // خارج الدوام: رد واحد كل 12 ساعة لكل محادثة ويتجاوز باقي القواعد
-  if (isAfterHours()) {
+  if (isAfterHours(phoneNumberId)) {
     if (Date.now() - getLastAfterHours(msg.from, phoneNumberId) > 12 * 3600 * 1000) {
-      await sendBotText(msg.from, getSetting('after_hours_message'), phoneNumberId);
+      await sendBotText(msg.from, getPhoneNumberGreeting(phoneNumberId,'after_hours_message') || departmentSetting(phoneNumberId,'after_hours_message'), phoneNumberId);
       setLastAfterHours(msg.from, Date.now(), phoneNumberId);
     }
     return;
@@ -502,7 +527,8 @@ async function maybeBotReply(msg, phoneNumberId = null) {
   // قائمة معلّقة: الاختيار بضغطة زر/صف (id) أو برقم الخيار أو بنصه
   const pendingId = getPendingMenu(msg.from, phoneNumberId);
   if (pendingId) {
-    const rule = getBotRule(pendingId);
+    const candidateRule = getBotRule(pendingId);
+    const rule = candidateRule && (candidateRule.phone_number_id === phoneNumberId || (!candidateRule.phone_number_id && phoneNumberId === defaultPhoneNumberId())) ? candidateRule : null;
     const opts = rule ? (typeof rule.options === 'string' ? JSON.parse(rule.options) : rule.options ?? []) : [];
     const opt = opts.find((o) => (selId && selId === `r${rule.id}_o${o.key}`) || o.key === text.trim() || o.label === text.trim());
     if (opt) {
@@ -543,7 +569,7 @@ app.get('/webhook', (req, res) => {
   return res.sendStatus(403);
 });
 
-app.post('/webhook', (req, res) => {
+app.post('/webhook', metaWebhookGuard, (req, res) => {
   if (!licenseActivated()) return res.sendStatus(403);
   res.sendStatus(200);
   try {
@@ -555,15 +581,20 @@ app.post('/webhook', (req, res) => {
 
   (async () => {
     try {
+      if(req.body?.object!=='whatsapp_business_account')return;
       const entries = req.body?.entry ?? [];
       for (const entry of entries) {
+        if(String(entry.id??'')!==String((set(process.env.WABA_ID)?process.env.WABA_ID:storeVal('wa_waba_id'))||''))continue;
         for (const change of entry.changes ?? []) {
           const value = change.value;
           const phoneNumberId = value?.metadata?.phone_number_id ? String(value.metadata.phone_number_id) : null;
-          if (phoneNumberId) registerPhoneNumber(phoneNumberId, value?.metadata?.display_phone_number ?? null);
+          // Number enrollment is an admin action verified against the configured WABA, never a webhook assertion.
+          if(!phoneNumberId || !/^\d{8,25}$/.test(phoneNumberId) || !listPhoneNumbers().some(p=>p.phone_number_id===phoneNumberId&&p.connected))continue;
           if (value?.messages) {
             const contacts = value.contacts ?? [];
             for (const msg of value.messages) {
+              if(!/^\d{8,20}$/.test(String(msg.from??''))||typeof msg.id!=='string')continue;
+              if(db.prepare('SELECT 1 FROM messages WHERE phone_number_id=? AND wa_message_id=?').get(phoneNumberId,msg.id))continue;
               const contact = contacts.find((c) => c.wa_id === msg.from);
               const isNewConversation = !conversationExists(msg.from, phoneNumberId);
               logWebhookEvent('message', `رسالة ${msg.type} من ${msg.from}`);
@@ -591,14 +622,15 @@ app.post('/webhook', (req, res) => {
                 setContactOptOut(msg.from, true);
               }
               // رسالة ترحيب تلقائية لأول محادثة (عند تفعيلها من إعدادات البوت)
-              if (isNewConversation && getSetting('welcome_enabled') === '1' && getBotSettings().enabled && getConversationBot(msg.from)) {
-                await sendBotText(msg.from, getSetting('welcome_message'), phoneNumberId);
+              if (isNewConversation && departmentSetting(phoneNumberId,'welcome_enabled') === '1' && departmentBotEnabled(phoneNumberId) && getConversationBot(msg.from,phoneNumberId)) {
+                await sendBotText(msg.from,getPhoneNumberGreeting(phoneNumberId,'welcome_message') || departmentSetting(phoneNumberId,'welcome_message'),phoneNumberId);
               }
               await maybeBotReply(msg, phoneNumberId);
             }
           }
           for (const st of value?.statuses ?? []) {
-            updateStatus(st.id, st.status);
+            if(!['sent','delivered','read','failed','deleted'].includes(st.status))continue;
+            updateStatus(st.id,st.status,phoneNumberId);
             logWebhookEvent('status', `حالة ${st.status} للرسالة ${st.id}`);
           }
         }
@@ -636,6 +668,8 @@ app.get('/api/admin/backup', requireAdmin, (req, res) => {
   res.send(JSON.stringify(data, null, 2));
 });
 
+app.get('/api/admin/security-status', requireAdmin, (req,res)=>res.json(webhookSecurityStatus()));
+
 app.get('/api/admin/daily-summary', requireAdmin, (req, res) => {
   res.json(dailyAdminSummary());
 });
@@ -645,6 +679,13 @@ app.get('/api/admin/daily-summary', requireAdmin, (req, res) => {
 app.get('/api/phone-numbers', (req, res) => {
   res.json({ phone_numbers: listPhoneNumbers(), default_id: defaultPhoneNumberId() });
 });
+
+app.post('/api/phone-numbers/verify-configured',requireAdmin,wrap(async(req,res)=>{
+  const number=await inspectConfiguredNumber();registerPhoneNumber(number.id,number.display_number);
+  db.prepare('UPDATE phone_numbers SET connected=1 WHERE phone_number_id=?').run(number.id);
+  if(!listPhoneNumbers().some(p=>p.is_default))db.prepare('UPDATE phone_numbers SET is_default=1 WHERE phone_number_id=?').run(number.id);
+  res.json({ok:true,phone_number:number});
+}));
 
 app.post('/api/phone-numbers/:id/label', (req, res) => {
   const label = String(req.body?.label ?? '').trim();
@@ -657,7 +698,18 @@ app.post('/api/phone-numbers/:id/label', (req, res) => {
 // حذف رقم مسجّل (غير الافتراضي) — مفيد لو اتسجّل رقم بالغلط
 app.delete('/api/phone-numbers/:id', (req, res) => {
   if (req.params.id === defaultPhoneNumberId()) return res.status(400).json({ error: 'لا يمكن حذف الرقم الافتراضي' });
+  const retained=['messages', 'conversations', 'bot_rules', 'campaigns', 'agents', 'csat_ratings', 'department_contacts', 'department_notes', 'department_canned', 'department_templates', 'department_media', 'department_settings', 'api_key_departments'].some(t=>db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(t)&&db.prepare('SELECT 1 FROM '+t+' WHERE phone_number_id=? LIMIT 1').get(req.params.id));
+  if(retained)return res.status(409).json({error:'القسم مرتبط ببيانات. يلزم قرار واضح للاحتفاظ أو الحذف قبل إزالته'});
   deletePhoneNumber(req.params.id);
+  res.json({ ok: true, phone_numbers: listPhoneNumbers() });
+});
+
+app.post('/api/phone-numbers/:id/messages', (req, res) => {
+  const scopeM = deptScope(req);
+  if (scopeM && req.params.id !== scopeM) return res.status(403).json({ error: 'صلاحية هذا القسم فقط' });
+  if (!listPhoneNumbers().some((p) => p.phone_number_id === req.params.id)) return res.status(404).json({ error: 'الرقم غير موجود' });
+  const { welcome_message, after_hours_message } = req.body ?? {};
+  setPhoneNumberGreetings(req.params.id, { welcome_message, after_hours_message });
   res.json({ ok: true, phone_numbers: listPhoneNumbers() });
 });
 
@@ -842,7 +894,7 @@ app.delete('/api/bot/rules/:id', (req, res) => {
 // ---------- الحملات ----------
 
 app.get('/api/campaigns', (req, res) => {
-  res.json({ campaigns: listCampaigns() });
+  const scope=deptScope(req);res.json({campaigns:listCampaigns().filter(c=>!scope||c.phone_number_id===scope)});
 });
 
 app.get('/api/campaigns/:id', (req, res) => {
@@ -860,13 +912,15 @@ app.post('/api/campaigns', requireLicenseActive, (req, res) => {
       .filter((n) => n.length >= 8)
   )];
   if (tag?.trim()) cleaned = [...new Set([...cleaned, ...phonesForTag(tag)])];
-  cleaned = cleaned.filter((p) => !isOptedOut(p));
+  cleaned = cleaned.filter((p) => !isOptedOut(p, deptScope(req) || req.body?.phone_number_id || defaultPhoneNumberId()));
   if (!name?.trim() || !template_name || cleaned.length === 0) {
     return res.status(400).json({ error: 'اسم الحملة والقالب وقائمة الأرقام (أو قسم مشتركين) مطلوبة' });
   }
   const sched = scheduled_at ? Number(scheduled_at) : null;
   const bodyParams = Array.isArray(req.body?.body_params) ? req.body.body_params.map((v) => String(v)) : [];
-  const id = createCampaign({ name: name.trim(), templateName: template_name, languageCode: language_code, numbers: cleaned, scheduledAt: sched, headerLink: header_link || null, headerType: header_link ? (header_type || 'image') : null, bodyParams });
+  const scopeC = deptScope(req);
+  const campPn = scopeC || (req.body?.phone_number_id ? String(req.body.phone_number_id) : null);
+  const id = createCampaign({ name: name.trim(), templateName: template_name, languageCode: language_code, numbers: cleaned, scheduledAt: sched, headerLink: header_link || null, headerType: header_link ? (header_type || 'image') : null, bodyParams, phoneNumberId: campPn });
   res.json({ ok: true, id, total: cleaned.length, scheduled: Boolean(sched) });
 });
 
@@ -876,35 +930,37 @@ const running = new Set();
 const pace = () => new Promise((s) => setTimeout(s, 1200 + Math.floor(Math.random() * 1400)));
 
 // جودة أرقام واتساب من ميتا مع تخزين مؤقت 60 ثانية
-let qualityCache = { at: 0, data: [] };
+const qualityCache = new Map();
 app.get('/api/numbers/quality', async (req, res) => {
-  if (Date.now() - qualityCache.at > 60000) {
+  const scope = deptScope(req), key = scope || '__owner__';
+  let cached = qualityCache.get(key);
+  if (!cached || Date.now() - cached.at > 60000) {
     const out = [];
-    for (const p of listPhoneNumbers()) {
+    for (const p of listPhoneNumbers().filter(p => !scope || p.phone_number_id === scope)) {
       try {
         const q = await getNumberQuality(p.phone_number_id);
         out.push({ phone_number_id: p.phone_number_id, quality_rating: q.quality_rating ?? null, messaging_limit_tier: q.messaging_limit_tier ?? null, name_status: q.name_status ?? null });
-      } catch (e) {
-        out.push({ phone_number_id: p.phone_number_id, quality_rating: null, messaging_limit_tier: null, name_status: null, error: e.message });
+      } catch {
+        out.push({ phone_number_id: p.phone_number_id, quality_rating: null, messaging_limit_tier: null, name_status: null, error: 'تعذر قراءة جودة هذا الرقم' });
       }
     }
-    qualityCache = { at: Date.now(), data: out };
+    cached = { at: Date.now(), data: out };qualityCache.set(key,cached);
   }
-  res.json({ quality: qualityCache.data });
+  res.json({ quality: cached.data });
 });
 
 async function runCampaign(id) {
-  if (!licenseCanSend()) return;
   if (running.has(id)) return;
   const data = getCampaign(id);
   if (!data || data.campaign.status === 'done') return;
+  if (data.campaign.phone_number_id && !isConnectedPn(data.campaign.phone_number_id)) return;
   running.add(id);
   setCampaignStatus(id, 'running');
   try {
     let attempts = 0;
     let failures = 0;
     for (const r of pendingRecipients(id)) {
-      if (isOptedOut(r.wa_id)) {
+      if (isOptedOut(r.wa_id, data.campaign.phone_number_id || defaultPhoneNumberId())) {
         markRecipient(r.id, { status: 'skipped', error: 'ألغى الاشتراك' });
         continue;
       }
@@ -912,7 +968,7 @@ async function runCampaign(id) {
         const header = data.campaign.header_link ? { link: data.campaign.header_link, type: data.campaign.header_type ?? 'image' } : null;
         let bodyParams = [];
         try { bodyParams = JSON.parse(data.campaign.body_params ?? '[]'); } catch {}
-        const result = await sendTemplateEx(r.wa_id, data.campaign.template_name, data.campaign.language_code, header, bodyParams);
+        const result = await sendTemplateEx(r.wa_id, data.campaign.template_name, data.campaign.language_code, header, bodyParams, data.campaign.phone_number_id || null);
         markRecipient(r.id, { status: 'sent', waMessageId: result?.messages?.[0]?.id ?? null });
       } catch (err) {
         failures += 1;
@@ -936,7 +992,11 @@ async function runCampaign(id) {
   }
 }
 
-app.post('/api/campaigns/:id/start', requireLicenseActive, (req, res) => {
+app.post('/api/campaigns/:id/start', (req, res) => {
+  const scopeS = deptScope(req);
+  const campRow = getCampaign(Number(req.params.id));
+  if (scopeS && campRow?.campaign?.phone_number_id && campRow.campaign.phone_number_id !== scopeS) return res.status(403).json({ error: 'صلاحية هذا القسم فقط' });
+  if (campRow?.campaign?.phone_number_id && pnDisconnected(res, campRow.campaign.phone_number_id)) return;
   const id = Number(req.params.id);
   const data = getCampaign(id);
   if (!data) return res.status(404).json({ error: 'الحملة غير موجودة' });
@@ -954,7 +1014,6 @@ setInterval(() => {
 // إعادة محاولة إرسال الرسائل الفاشلة تلقائيًا (3 محاولات: دقيقة، 5 دقائق، 15 دقيقة)
 const RETRY_DELAYS = [60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000];
 setInterval(async () => {
-  if (!licenseCanSend()) return;
   let failed;
   try { failed = failedForRetry(); } catch { return; }
   for (const msg of failed) {
@@ -1037,13 +1096,16 @@ app.post('/api/business-profile', wrap(async (req, res) => {
 // ---------- إرسال سريع (قالب معتمد لقائمة أرقام قصيرة بدون حملة) ----------
 
 app.post('/api/quick-send', requireLicenseActive, wrap(async (req, res) => {
+  const scopeQ = deptScope(req);
+  if (scopeQ && req.body?.phone_number_id && String(req.body.phone_number_id) !== scopeQ) return res.status(403).json({ error: 'صلاحية هذا القسم فقط' });
+  if (pnDisconnected(res, scopeQ || (req.body?.phone_number_id ? String(req.body.phone_number_id) : null))) return;
   const { template_name, language_code, header_link, header_type, phone_number_id } = req.body ?? {};
   const numbers = [...new Set(
     String(req.body?.numbers ?? '')
       .split(/[\s,;]+/)
       .map((n) => n.replace(/[^\d]/g, ''))
       .filter((n) => n.length >= 8)
-  )].filter((p) => !isOptedOut(p)).slice(0, 100);
+  )].filter((p) => !isOptedOut(p, scopeQ || req.body?.phone_number_id || defaultPhoneNumberId())).slice(0, 100);
   if (!template_name || !numbers.length) return res.status(400).json({ error: 'القالب وقائمة الأرقام مطلوبة (حتى 100 رقم)' });
   const pn = phone_number_id || null;
   const header = header_link ? { link: header_link, type: header_type ?? 'image' } : null;
@@ -1107,15 +1169,21 @@ app.post('/api/outbound/send', requireLicenseActive, wrap(async (req, res) => {
   const key = req.headers['x-api-key'];
   if (!key || !touchApiKey(hashKey(key))) return res.status(401).json({ error: 'مفتاح API غير صالح' });
 
-  const { to, text, template_name, language_code, header_link, header_type, phone_number_id } = req.body ?? {};
+  const { to, text, template_name, language_code, header_link, header_type, phone_number_id, body_params } = req.body ?? {};
   const pn = phone_number_id ? String(phone_number_id) : null;
+  let bodyParams = [];
+  if (body_params !== undefined) {
+    // Template body variables: ordered scalars only, WhatsApp rejects newlines/tabs and long runs of spaces.
+    if (!template_name || !Array.isArray(body_params) || body_params.length > 10 || body_params.some((v) => !['string', 'number'].includes(typeof v) || String(v).length < 1 || String(v).length > 1024 || /[\n\r\t]| {5}/.test(String(v)))) return res.status(400).json({ error: 'body_params غير صالحة' });
+    bodyParams = body_params.map((v) => String(v));
+  }
   const target = String(to ?? '').replace(/[^\d]/g, '');
   if (target.length < 8) return res.status(400).json({ error: 'رقم المستلم مطلوب بالصيغة الدولية' });
 
   let result;
   if (template_name) {
     const header = header_link ? { link: header_link, type: header_type ?? 'image' } : null;
-    result = await sendTemplateEx(target, template_name, language_code ?? 'ar', header, [], pn);
+    result = await sendTemplateEx(target, template_name, language_code ?? 'ar', header, bodyParams, pn);
     insertOutbound({ waId: target, phoneNumberId: pn, waMessageId: result?.messages?.[0]?.id, body: `[قالب: ${template_name}]`, type: 'template', sender: 'API' });
   } else if (text?.trim()) {
     result = await sendText(target, text.trim(), pn);

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';import {createHmac} from 'node:crypto';
+import {verifyWebhook,classifyEvent,previewDecision} from '../src/ecommerce-core.js';
+const raw=Buffer.from('{ "event": "test" }'),secret='synthetic-test-secret';
+const hex=createHmac('sha256',secret).update(raw).digest('hex');
+const base64=createHmac('sha256',secret).update(raw).digest('base64');
+assert.ok(verifyWebhook({provider:'salla',rawBody:raw,headers:{'X-Salla-Security-Strategy':'Signature','X-Salla-Signature':hex},credentials:{secret}}));
+assert.ok(verifyWebhook({provider:'shopify',rawBody:raw,headers:{'X-Shopify-Hmac-SHA256':base64},credentials:{secret}}));
+assert.ok(verifyWebhook({provider:'zid',rawBody:raw,headers:{authorization:'Basic '+Buffer.from('test:fake').toString('base64')},credentials:{username:'test',password:'fake'}}));
+for(const provider of ['salla','zid','shopify','other'])assert.equal(verifyWebhook({provider,rawBody:raw,headers:{},credentials:{}}),false);
+assert.equal(verifyWebhook({provider:'shopify',rawBody:Buffer.from('{}'),headers:{'x-shopify-hmac-sha256':base64},credentials:{secret}}),false);
+assert.equal(classifyEvent('salla','abandoned.cart'),'abandoned');assert.equal(classifyEvent('zid','abandoned_cart.completed'),'converted');
+assert.equal(classifyEvent('shopify','carts/create'),'cart-observed');assert.equal(classifyEvent('shopify','orders/create'),'order-created');assert.equal(classifyEvent('shopify','nope'),null);
+const eligible={kind:'abandoned',phone:'synthetic',whatsappOptIn:true,templateApproved:true,hasRecoveryUrl:true,abandonmentConfirmed:true};
+assert.equal(previewDecision(eligible).previewOnly,true);
+for(const [key,value,reason] of [['phone',null,'no-phone'],['whatsappOptIn',false,'no-whatsapp-opt-in'],['templateApproved',false,'template-not-approved'],['converted',true,'converted'],['optedOut',true,'opted-out'],['hasRecoveryUrl',false,'no-recovery-url'],['abandonmentConfirmed',false,'abandonment-unconfirmed']])assert.equal(previewDecision({...eligible,[key]:value}).reason,reason);
+assert.equal(previewDecision({...eligible,kind:'order-created'}).eligible,false);
+console.log('PASS provider authentication, tamper rejection, event mapping and preview-only eligibility checks');
