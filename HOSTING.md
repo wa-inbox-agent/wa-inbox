@@ -12,7 +12,7 @@ See `.env.example` for every variable name the code reads.
 - Node.js 22.5 or newer (uses the built-in SQLite). `npm install`, then `npm run start` (runs `node src/start.js`).
 - The app does NOT read a `.env` file by itself. Either set the variables in your host or process manager (pm2
   ecosystem file, systemd `EnvironmentFile=`, container env), or start it with `node --env-file=.env src/start.js`.
-- HTTPS in front of the app (nginx + certbot, or your host's proxy). Meta only calls an HTTPS webhook.
+- HTTPS in front of the app (nginx + certbot, or your host's proxy). Incoming webhooks need HTTPS.
 - Health check: `GET /api/health` returns `{"ok":true,...}`.
 
 ## 2. Data and persistence
@@ -29,19 +29,14 @@ See `.env.example` for every variable name the code reads.
 
 ## 3. Production settings checklist
 - `AUTH_SECRET`: set a long random value so login sessions survive restarts.
-- `META_APP_SECRET` and `WEBHOOK_SIGNATURE_ENFORCE=1`: webhook calls are rejected unless Meta's signature matches.
+- Webhook signature and WhatsApp connection variables: see `.env.example` for names; the Meta setup guide is private and is given to the programmer separately.
 - `PORT`: the port your proxy forwards to (default 3000).
 - `RECAPTCHA_SITE_KEY` / `RECAPTCHA_SECRET` (main): the login page shows a reCAPTCHA v2 checkbox. The key's domain
   list in the reCAPTCHA admin must include your public hostname, or the widget shows "Invalid domain for site key"
   (Google can take a few minutes to apply a change).
 
-## 4. Meta webhook switch
-1. Meta app > WhatsApp > Configuration: callback URL `https://<your-domain>/webhook`, verify token = your
-   `VERIFY_TOKEN`, subscribe to the `messages` field.
-2. There is one app-level callback URL, so pointing it at the new host moves all traffic at once. Bring the new
-   host up and restored first, change the URL, then stop the old host. Meta retries failed deliveries for a while.
-3. Do not set or leave a number-level webhook override pointing at an old address.
-4. WhatsApp templates and the phone number stay on the same WABA when only the host changes.
+## 4. WhatsApp connection
+The step-by-step Meta app, token and webhook guide is NOT in this repository. It is delivered privately with the source package (PRIVATE-META-SETUP.md). When moving hosts, bring the new host up and restored first, then switch the callback, then stop the old host.
 
 ## 5. Academy app (separate repo `academy-trial`, private)
 - Node app (`node server.mjs`) using Postgres (Supabase). Needs `DATABASE_URL` (and the DB password variable it
