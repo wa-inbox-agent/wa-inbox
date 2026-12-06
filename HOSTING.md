@@ -29,14 +29,14 @@ See `.env.example` for every variable name the code reads.
 
 ## 3. Production settings checklist
 - `AUTH_SECRET`: set a long random value so login sessions survive restarts.
-- Webhook signature and WhatsApp connection variables: see `.env.example` for names; the Meta setup guide is private and is given to the programmer separately.
+- WhatsApp integration variables: names are in `.env.example`; the owner provides values and handles that connection himself.
 - `PORT`: the port your proxy forwards to (default 3000).
 - `RECAPTCHA_SITE_KEY` / `RECAPTCHA_SECRET` (main): the login page shows a reCAPTCHA v2 checkbox. The key's domain
   list in the reCAPTCHA admin must include your public hostname, or the widget shows "Invalid domain for site key"
   (Google can take a few minutes to apply a change).
 
 ## 4. WhatsApp connection
-The step-by-step Meta app, token and webhook guide is NOT in this repository. It is delivered privately with the source package (PRIVATE-META-SETUP.md). When moving hosts, bring the new host up and restored first, then switch the callback, then stop the old host.
+Handled by the owner, not by the person deploying the frontend/hosting. No setup steps are documented in this repository.
 
 ## 5. Academy app (separate repo `academy-trial`, private)
 - Node app (`node server.mjs`) using Postgres (Supabase). Needs `DATABASE_URL` (and the DB password variable it
