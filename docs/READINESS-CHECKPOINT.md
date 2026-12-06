@@ -24,7 +24,7 @@
 - Salla status/payment mapping is incomplete, and Shopify cart/checkout observations do not prove abandonment. Establish a supported abandonment source/policy before choosing timing. A timeout is not already approved or proven correct.
 - OAuth, token rotation/revocation, provider app distribution/scopes and protected-customer-data access remain unfinished engineering/provider acceptance, not something a synthetic replay tool proves.
 - Owner production authentication, HTTPS/Secure cookies, backup restore drills and signing-key adapter need independent review. A hash chain is corruption detection, not protection against a database administrator. The fixture account is not suitable for production.
-- Sale strict signature defaults intentionally stop unconfigured ingress. A deployment must provision and validate the correct App Secret before enabling strict behavior without interrupting service. Do not substitute an access token or Verify Token. Chamber's existing App Secret user wait is owned separately by main; no new status check was performed in this continuation.
+- Sale strict signature defaults intentionally stop unconfigured ingress. A deployment must provision and validate the required integration secret (owner-only guide) before enabling strict behavior. Chamber's existing App Secret user wait is owned separately by main; no new status check was performed in this continuation.
 
 ## Synthetic replay boundary
 

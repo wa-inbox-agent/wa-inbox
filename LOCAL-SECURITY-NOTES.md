@@ -20,6 +20,6 @@ Based on the released ecommerce source copy. Not committed, uploaded or deployed
 - All transport/provider calls in tests are stubs. No real sends, credentials or paid activity.
 
 ## Gates before any deployment
-A fresh deployment/reset approval is required; the previous reset approval is consumed. Preserve a current backup and verify persistence. Configure the intended account App Secret and verify its number. Decide retention behavior if deletion is needed. The stricter ingress behavior needs explicit deployment review. Independent review and one separately approved real acceptance test remain necessary. Ecommerce remains preview-only, including Zid normalization and all real merchant/sending gates. OTP is prepared separately and is not activated by this candidate.
+A fresh deployment/reset approval is required; the previous reset approval is consumed. Preserve a current backup and verify persistence. Provision the integration secret per the owner-only guide. Decide retention behavior if deletion is needed. The stricter ingress behavior needs explicit deployment review. Independent review and one separately approved real acceptance test remain necessary. Ecommerce remains preview-only, including Zid normalization and all real merchant/sending gates. OTP is prepared separately and is not activated by this candidate.
 
 Run the portable tests with Node 22 and the existing project dependencies. No tests require a provider account.
