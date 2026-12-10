@@ -1,5 +1,6 @@
 import {ACADEMY_PN,VERSION as ACADEMY_VERSION,HOME as ACADEMY_HOME,academyStep} from '../public/academy-flow.js';
 import {createOtpStore,createOtpLogin,normalizePhone} from './otp-login.js';
+import {createAcademyTaskLogin} from './academy-task-login.js';
 import {metaWebhookGuard,webhookSecurityStatus} from './webhook-security.js';
 import {createDepartmentPrivacy} from './department-privacy.js';
 import {createDataTransfer} from './data-transfer.js';
@@ -225,6 +226,7 @@ function startSession(res, agent) {
 // ---- Free WhatsApp login code: the person messages the Academy number first (see webhook) ----
 const otpStore = createOtpStore();
 const otpLogin = createOtpLogin({ store: otpStore, getAgentByPhone, sendText: (...a) => sendText(...a), log: (m) => logWebhookEvent('otp', m) });
+const academyTaskLogin = createAcademyTaskLogin({ sendText: (...a) => sendText(...a), log: (m) => logWebhookEvent('otp', m) });
 const otpVerifyFails = new Map(); // ip -> { count, lockedUntil }
 
 app.get('/api/auth/otp-config', (req, res) => {
@@ -563,6 +565,7 @@ app.post('/webhook', metaWebhookGuard, (req, res) => {
               if(!/^\d{8,20}$/.test(String(msg.from??''))||typeof msg.id!=='string')continue;
               if(db.prepare('SELECT 1 FROM messages WHERE phone_number_id=? AND wa_message_id=?').get(phoneNumberId,msg.id))continue;
               if (await otpLogin(msg, phoneNumberId)) continue; // login code request from a registered staff number
+              if (await academyTaskLogin(msg, phoneNumberId)) continue; // login code for the Academy task system (off unless configured)
               const contact = contacts.find((c) => c.wa_id === msg.from);
               const isNewConversation = !conversationExists(msg.from, phoneNumberId);
               logWebhookEvent('message', `رسالة ${msg.type} من ${msg.from}`);
